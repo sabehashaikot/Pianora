@@ -1,0 +1,32 @@
+{
+  "name": "Reflection",
+  "type": "object",
+  "properties": {
+    "practice_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "difficult_part": {
+      "type": "string"
+    },
+    "improved_part": {
+      "type": "string"
+    },
+    "focus_next": {
+      "type": "string"
+    },
+    "session_minutes": {
+      "type": "integer",
+      "default": 0
+    },
+    "piece_id": {
+      "type": "string"
+    },
+    "piece_title": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "practice_date"
+  ]
+}

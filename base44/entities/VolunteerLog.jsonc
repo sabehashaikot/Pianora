@@ -1,0 +1,27 @@
+{
+  "name": "VolunteerLog",
+  "type": "object",
+  "properties": {
+    "performance_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "organization": {
+      "type": "string"
+    },
+    "hours": {
+      "type": "number",
+      "default": 0
+    },
+    "description": {
+      "type": "string"
+    },
+    "pieces_performed": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "performance_date",
+    "organization"
+  ]
+}

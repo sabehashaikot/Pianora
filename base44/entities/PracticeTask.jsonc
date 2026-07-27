@@ -1,0 +1,63 @@
+{
+  "name": "PracticeTask",
+  "type": "object",
+  "properties": {
+    "assigned_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "piece_id": {
+      "type": "string"
+    },
+    "piece_title": {
+      "type": "string"
+    },
+    "section_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "focus": {
+      "type": "string"
+    },
+    "estimated_minutes": {
+      "type": "integer",
+      "default": 10
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "medium"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "piece",
+        "technique",
+        "sight_reading",
+        "theory",
+        "performance"
+      ],
+      "default": "piece"
+    },
+    "completed": {
+      "type": "boolean",
+      "default": false
+    },
+    "completed_date": {
+      "type": "string"
+    },
+    "teacher_reminder": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "assigned_date"
+  ]
+}

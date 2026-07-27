@@ -1,0 +1,68 @@
+{
+  "name": "Recording",
+  "type": "object",
+  "properties": {
+    "piece_id": {
+      "type": "string"
+    },
+    "piece_title": {
+      "type": "string"
+    },
+    "section_id": {
+      "type": "string"
+    },
+    "section_name": {
+      "type": "string"
+    },
+    "recorded_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "duration_seconds": {
+      "type": "integer",
+      "default": 0
+    },
+    "audio_url": {
+      "type": "string"
+    },
+    "rhythm_consistency": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 0
+    },
+    "timing_accuracy": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 0
+    },
+    "note_accuracy": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 0
+    },
+    "tempo_stability": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 0
+    },
+    "overall_score": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 0
+    },
+    "feedback": {
+      "type": "string"
+    },
+    "improvement_note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "piece_id"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "name": "Goal",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "recital",
+        "audition",
+        "competition",
+        "milestone"
+      ],
+      "default": "milestone"
+    },
+    "target_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "piece_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "completed"
+      ],
+      "default": "active"
+    },
+    "description": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title"
+  ]
+}

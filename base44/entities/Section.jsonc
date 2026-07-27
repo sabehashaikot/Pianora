@@ -1,0 +1,55 @@
+{
+  "name": "Section",
+  "type": "object",
+  "properties": {
+    "piece_id": {
+      "type": "string"
+    },
+    "piece_title": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "focus": {
+      "type": "string"
+    },
+    "teacher_notes": {
+      "type": "string"
+    },
+    "difficulty": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "default": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "new",
+        "learning",
+        "improving",
+        "confident",
+        "mastered"
+      ],
+      "default": "new"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "medium"
+    },
+    "times_practiced": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "required": [
+    "piece_id",
+    "name"
+  ]
+}
