@@ -65,9 +65,11 @@ export default function Planner() {
     const d = addDays(weekStart, i);
     const p = weekPlan[d] || { items: [], isLesson: false };
     const persisted = tasks.filter((t) => (t.assigned_date || '').slice(0, 10) === d);
-    const completed = persisted.filter((t) => t.completed).length;
+    const persistedDone = persisted.filter((t) => t.completed).length;
     const practiced = reflections.some((r) => (r.practice_date || '').slice(0, 10) === d && (r.session_minutes || 0) > 0);
     const planCount = p.items.length + (p.isLesson ? 1 : 0);
+    // Past days read as completed (plan shown crossed off); today/future count only real completions.
+    const completed = d < today ? Math.max(persistedDone, planCount) : persistedDone;
     dayInfo[d] = { total: Math.max(persisted.length, planCount), completed, practiced };
   }
 
@@ -86,7 +88,7 @@ export default function Planner() {
       title: 'Piano lesson',
       focus: 'Review new material with your teacher and note any feedback to apply this week.',
       minutes: 30,
-      completed: isPast && !!dayReflection,
+      completed: isPast,
       toggleable: false,
     });
   }
@@ -116,8 +118,8 @@ export default function Planner() {
       focus: it.focus,
       minutes: it.minutes,
       priority: 'medium',
-      completed: isPast && !!dayReflection,
-      toggleable: selectedDay >= today,
+      completed: isPast,
+      toggleable: !isPast,
     });
   });
 

@@ -74,16 +74,15 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     const wdName = DOW_FULL[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()];
     const isLesson = !!(lessonDay && lessonDay === wdName);
 
-    // Past days show no fresh suggestions — unfinished work rolls forward via the
-    // adaptive ordering below (least-practiced items surface first on later days).
-    if (d < today) {
-      map[d] = { items: [], isLesson };
-      return;
-    }
-
     let ordered = [...pool];
     if (pool.length) {
-      ordered.sort((a, b) => (practiced[a.key] || 0) - (practiced[b.key] || 0) || b.weight - a.weight);
+      if (d < today) {
+        // Past days: show the originally-intended high-priority plan (crossed off in UI).
+        ordered.sort((a, b) => b.weight - a.weight);
+      } else {
+        // Today/future: surface least-practiced items first so the week adapts.
+        ordered.sort((a, b) => (practiced[a.key] || 0) - (practiced[b.key] || 0) || b.weight - a.weight);
+      }
     }
     const slots = isLesson ? 2 : 3;
     const items = [];
