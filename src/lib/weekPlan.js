@@ -1,0 +1,99 @@
+import { addDays, todayDateStr } from './practiceUtils';
+
+const DOW_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+function sectionWeight(s) {
+  const base = { new: 5, learning: 5, improving: 3, confident: 2, mastered: 1 }[s.status] || 3;
+  return base + (s.priority === 'high' ? 1 : 0);
+}
+function pieceWeight(p) {
+  return { performance_ready: 4, learning: 3, in_progress: 2, polished: 2 }[p.status] || 2;
+}
+
+function buildPool(pieces, sections) {
+  const pool = [];
+  pieces.forEach((p) => {
+    const secs = sections.filter((s) => s.piece_id === p.id);
+    if (secs.length === 0) {
+      pool.push({
+        key: p.id,
+        piece_id: p.id,
+        piece_title: p.title,
+        section_id: null,
+        title: `Run-through · ${p.title}`,
+        focus: p.teacher_notes || 'Polishing & musicality — aim for one expressive full pass.',
+        minutes: 10 + (p.difficulty || 2) * 3,
+        weight: pieceWeight(p),
+      });
+    } else {
+      secs.forEach((s) => {
+        pool.push({
+          key: s.id,
+          piece_id: p.id,
+          piece_title: p.title,
+          section_id: s.id,
+          title: s.name,
+          focus: s.focus || s.teacher_notes || p.teacher_notes || `Practice ${s.name} slowly and evenly.`,
+          minutes: 5 + (s.difficulty || 2) * 3,
+          weight: sectionWeight(s),
+        });
+      });
+    }
+  });
+  pool.sort((a, b) => b.weight - a.weight);
+  return pool;
+}
+
+// Returns { [isoDate]: { items: [...], isLesson: boolean } }
+export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay) {
+  const today = todayDateStr();
+  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const weekSet = new Set(days);
+  const pool = buildPool(pieces, sections);
+
+  // Count what's already been practiced this week per item (completed tasks + reflections)
+  const practiced = {};
+  for (const t of tasks) {
+    const d = (t.assigned_date || '').slice(0, 10);
+    if (weekSet.has(d) && t.completed) {
+      const k = t.section_id || t.piece_id || t.title;
+      practiced[k] = (practiced[k] || 0) + 1;
+    }
+  }
+  for (const r of reflections) {
+    const d = (r.practice_date || '').slice(0, 10);
+    if (weekSet.has(d) && (r.session_minutes || 0) > 0 && r.piece_id) {
+      practiced[r.piece_id] = (practiced[r.piece_id] || 0) + 1;
+    }
+  }
+
+  const map = {};
+  let cursor = 0;
+  days.forEach((d) => {
+    const wd = new Date(d + 'T00:00:00').getDay();
+    const wdName = DOW_FULL[wd];
+    const isLesson = !!(lessonDay && lessonDay === wdName);
+    const isFutureOrToday = d >= today;
+
+    let ordered = [...pool];
+    if (pool.length) {
+      if (isFutureOrToday) {
+        // Bring least-practiced items forward so today's work reshapes the rest of the week
+        ordered.sort((a, b) => (practiced[a.key] || 0) - (practiced[b.key] || 0) || b.weight - a.weight);
+      } else {
+        ordered.sort((a, b) => b.weight - a.weight);
+      }
+    }
+
+    const slots = isLesson ? 2 : 3;
+    const items = [];
+    for (let k = 0; k < ordered.length && items.length < slots; k++) {
+      const it = ordered[(cursor + k) % ordered.length];
+      if (!items.some((x) => x.key === it.key)) items.push(it);
+    }
+    cursor = pool.length ? (cursor + slots) % pool.length : 0;
+
+    map[d] = { items, isLesson };
+  });
+  return map;
+}

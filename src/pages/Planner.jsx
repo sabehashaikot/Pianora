@@ -8,6 +8,7 @@ import {
 } from '@/lib/practiceUtils';
 import WeekCalendar from '@/components/planner/WeekCalendar';
 import DayPlan from '@/components/planner/DayPlan';
+import { buildWeekPlan } from '@/lib/weekPlan';
 
 const PIECE_TINTS = ['bg-violet-100 text-violet-700', 'bg-orange-100 text-orange-700', 'bg-teal-100 text-teal-700'];
 
@@ -19,6 +20,7 @@ export default function Planner() {
   const [reflections, setReflections] = useState([]);
   const [goals, setGoals] = useState([]);
   const [events, setEvents] = useState([]);
+  const [lessonDay, setLessonDay] = useState(null);
   const [expanded, setExpanded] = useState(null);
   const [showAddPiece, setShowAddPiece] = useState(false);
   const [addingSectionFor, setAddingSectionFor] = useState(null);
@@ -44,6 +46,8 @@ export default function Planner() {
     setReflections(r || []);
     setGoals(g || []);
     setEvents(e || []);
+    const me = await base44.auth.me().catch(() => null);
+    if (me?.lesson_day) setLessonDay(me.lesson_day);
     setLoading(false);
   };
 
@@ -52,28 +56,94 @@ export default function Planner() {
   const sectionsFor = (pieceId) => sections.filter((s) => s.piece_id === pieceId);
   const recommendations = buildRecommendations(pieces, sections);
 
-  // Calendar adaptation: per-day task counts + whether actually practiced (reflection logged)
+  // Smart week plan: seeds every day from lesson notes + lesson day, adapts to practice
+  const weekPlan = buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay);
+
   const dayInfo = {};
-  for (const t of tasks) {
-    const d = (t.assigned_date || '').slice(0, 10);
-    if (!d) continue;
-    dayInfo[d] = dayInfo[d] || { total: 0, completed: 0, practiced: false };
-    dayInfo[d].total += 1;
-    if (t.completed) dayInfo[d].completed += 1;
-  }
-  for (const r of reflections) {
-    const d = (r.practice_date || '').slice(0, 10);
-    if (d && (r.session_minutes || 0) > 0) {
-      dayInfo[d] = dayInfo[d] || { total: 0, completed: 0, practiced: false };
-      dayInfo[d].practiced = true;
-    }
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(weekStart, i);
+    const p = weekPlan[d] || { items: [], isLesson: false };
+    const persisted = tasks.filter((t) => (t.assigned_date || '').slice(0, 10) === d);
+    const completed = persisted.filter((t) => t.completed).length;
+    const practiced = reflections.some((r) => (r.practice_date || '').slice(0, 10) === d && (r.session_minutes || 0) > 0);
+    const planCount = p.items.length + (p.isLesson ? 1 : 0);
+    dayInfo[d] = { total: Math.max(persisted.length, planCount), completed, practiced };
   }
 
-  const toggleTask = async (t) => {
-    await base44.entities.PracticeTask.update(t.id, {
-      completed: !t.completed,
-      completed_date: !t.completed ? todayDateStr() : null,
+  // Build the merged item list for the selected day
+  const selPlan = weekPlan[selectedDay] || { items: [], isLesson: false };
+  const persistedForDay = tasks.filter((t) => (t.assigned_date || '').slice(0, 10) === selectedDay);
+  const isPast = selectedDay < today;
+  const dayReflection = reflections.find((r) => (r.practice_date || '').slice(0, 10) === selectedDay && (r.session_minutes || 0) > 0);
+  const covered = new Set();
+
+  const dayItems = [];
+  if (selPlan.isLesson) {
+    dayItems.push({
+      key: 'lesson',
+      type: 'lesson',
+      title: 'Piano lesson',
+      focus: 'Review new material with your teacher and note any feedback to apply this week.',
+      minutes: 30,
+      completed: isPast && !!dayReflection,
+      toggleable: false,
     });
+  }
+  persistedForDay.forEach((t) => {
+    dayItems.push({
+      key: 'task:' + t.id,
+      persistedId: t.id,
+      type: 'task',
+      title: t.title,
+      piece_title: t.piece_title,
+      focus: t.focus,
+      minutes: t.estimated_minutes,
+      priority: t.priority,
+      completed: !!t.completed,
+      toggleable: !isPast,
+    });
+    covered.add(t.section_id || t.piece_id || t.title);
+  });
+  selPlan.items.forEach((it) => {
+    if (covered.has(it.key)) return;
+    dayItems.push({
+      key: 'sugg:' + it.key,
+      sugg: it,
+      type: 'suggested',
+      title: it.title,
+      piece_title: it.piece_title,
+      focus: it.focus,
+      minutes: it.minutes,
+      priority: 'medium',
+      completed: isPast && !!dayReflection,
+      toggleable: selectedDay === today,
+    });
+  });
+
+  const toggleTask = async (item) => {
+    if (!item.toggleable) return;
+    if (item.persistedId) {
+      const t = tasks.find((x) => x.id === item.persistedId);
+      await base44.entities.PracticeTask.update(item.persistedId, {
+        completed: !t.completed,
+        completed_date: !t.completed ? todayDateStr() : null,
+      });
+    } else if (item.sugg) {
+      const it = item.sugg;
+      await base44.entities.PracticeTask.create({
+        title: it.title,
+        piece_id: it.piece_id || null,
+        piece_title: it.piece_title || null,
+        section_id: it.section_id || null,
+        focus: it.focus || '',
+        assigned_date: selectedDay,
+        estimated_minutes: it.minutes || 10,
+        priority: 'medium',
+        type: it.piece_id ? 'piece' : 'technique',
+        completed: true,
+        completed_date: todayDateStr(),
+      });
+    }
     load();
   };
 
@@ -128,7 +198,7 @@ export default function Planner() {
         <WeekCalendar weekStart={weekStart} selected={selectedDay} onSelect={setSelectedDay} dayInfo={dayInfo} />
         <DayPlan
           date={selectedDay}
-          tasks={tasks}
+          items={dayItems}
           onToggle={toggleTask}
           onAdd={() => setAddingTaskFor(selectedDay)}
         />
