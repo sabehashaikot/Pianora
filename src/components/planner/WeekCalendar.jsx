@@ -10,9 +10,9 @@ export default function WeekCalendar({ weekStart, selected, onSelect, dayInfo = 
   return (
     <div className="flex gap-1.5">
       {days.map((iso) => {
-        const d = new Date(iso + 'T00:00:00');
-        const dow = DOW[d.getDay()];
-        const num = d.getDate();
+        const [y, m, dd] = iso.split('-').map(Number);
+        const dow = DOW[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()];
+        const num = dd;
         const isSel = iso === selected;
         const isToday = iso === today;
         const info = dayInfo[iso] || {};

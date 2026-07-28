@@ -70,21 +70,21 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
   const map = {};
   let cursor = 0;
   days.forEach((d) => {
-    const wd = new Date(d + 'T00:00:00').getDay();
-    const wdName = DOW_FULL[wd];
+    const [y, m, dd] = d.split('-').map(Number);
+    const wdName = DOW_FULL[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()];
     const isLesson = !!(lessonDay && lessonDay === wdName);
-    const isFutureOrToday = d >= today;
+
+    // Past days show no fresh suggestions — unfinished work rolls forward via the
+    // adaptive ordering below (least-practiced items surface first on later days).
+    if (d < today) {
+      map[d] = { items: [], isLesson };
+      return;
+    }
 
     let ordered = [...pool];
     if (pool.length) {
-      if (isFutureOrToday) {
-        // Bring least-practiced items forward so today's work reshapes the rest of the week
-        ordered.sort((a, b) => (practiced[a.key] || 0) - (practiced[b.key] || 0) || b.weight - a.weight);
-      } else {
-        ordered.sort((a, b) => b.weight - a.weight);
-      }
+      ordered.sort((a, b) => (practiced[a.key] || 0) - (practiced[b.key] || 0) || b.weight - a.weight);
     }
-
     const slots = isLesson ? 2 : 3;
     const items = [];
     for (let k = 0; k < ordered.length && items.length < slots; k++) {
@@ -92,7 +92,6 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       if (!items.some((x) => x.key === it.key)) items.push(it);
     }
     cursor = pool.length ? (cursor + slots) % pool.length : 0;
-
     map[d] = { items, isLesson };
   });
   return map;

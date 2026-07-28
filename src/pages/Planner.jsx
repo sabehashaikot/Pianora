@@ -28,7 +28,8 @@ export default function Planner() {
   const [addingTaskFor, setAddingTaskFor] = useState(null);
 
   const today = todayDateStr();
-  const weekStart = addDays(today, -new Date(today + 'T00:00:00').getDay());
+  const [ty, tm, tdd] = today.split('-').map(Number);
+  const weekStart = addDays(today, -new Date(Date.UTC(ty, tm - 1, tdd)).getUTCDay());
   const [selectedDay, setSelectedDay] = useState(today);
 
   const load = async () => {
@@ -116,7 +117,7 @@ export default function Planner() {
       minutes: it.minutes,
       priority: 'medium',
       completed: isPast && !!dayReflection,
-      toggleable: selectedDay === today,
+      toggleable: selectedDay >= today,
     });
   });
 
@@ -126,7 +127,7 @@ export default function Planner() {
       const t = tasks.find((x) => x.id === item.persistedId);
       await base44.entities.PracticeTask.update(item.persistedId, {
         completed: !t.completed,
-        completed_date: !t.completed ? todayDateStr() : null,
+        completed_date: !t.completed ? selectedDay : null,
       });
     } else if (item.sugg) {
       const it = item.sugg;
@@ -141,7 +142,7 @@ export default function Planner() {
         priority: 'medium',
         type: it.piece_id ? 'piece' : 'technique',
         completed: true,
-        completed_date: todayDateStr(),
+        completed_date: selectedDay,
       });
     }
     load();
