@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { Flame, Clock, Trophy, Mic, Music2, CalendarHeart, ChevronRight, BookOpen } from 'lucide-react';
+import { Flame, Clock, Trophy, Mic, Music2, CalendarHeart, ChevronRight, BookOpen, LogOut, Trash2 } from 'lucide-react';
 import { BarChart, Bar, XAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import { calculateStreak, formatMinutes, formatDate, relativeDay, statusStyle, statusLabels } from '@/lib/practiceUtils';
 
@@ -34,6 +34,20 @@ export default function Profile() {
   }, []);
 
   const [user, setUser] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const handleLogout = () => { base44.auth.logout('/login'); };
+  const handleDelete = async () => {
+    if (!confirm('Delete your account? This permanently removes your profile and data and cannot be undone.')) return;
+    setDeleting(true);
+    try {
+      await base44.functions.invoke('deleteMyAccount', {});
+      await base44.auth.logout('/login');
+    } catch (e) {
+      setDeleting(false);
+      alert('Could not delete account. Please try again or contact support.');
+    }
+  };
 
   if (loading) {
     return <div className="pt-20 flex justify-center"><div className="w-8 h-8 border-4 border-secondary border-t-primary rounded-full animate-spin" /></div>;
@@ -141,6 +155,31 @@ export default function Profile() {
       <button onClick={() => navigate('/progress')} className="btn-ghost w-full">
         View full progress dashboard <ChevronRight className="w-4 h-4" />
       </button>
+
+      {/* Account */}
+      <section className="space-y-2">
+        <h2 className="font-display text-lg font-semibold">Account</h2>
+        <button onClick={handleLogout} className="card w-full p-4 flex items-center gap-3 text-left">
+          <span className="grid place-items-center w-10 h-10 rounded-xl bg-secondary text-primary">
+            <LogOut className="w-5 h-5" />
+          </span>
+          <div className="flex-1">
+            <p className="font-semibold text-sm">Log out</p>
+            <p className="text-xs text-muted-foreground">Sign out of your account on this device</p>
+          </div>
+          <ChevronRight className="w-4 h-4 text-muted-foreground" />
+        </button>
+        <button onClick={handleDelete} disabled={deleting} className="card w-full p-4 flex items-center gap-3 text-left">
+          <span className="grid place-items-center w-10 h-10 rounded-xl bg-destructive/10 text-destructive">
+            <Trash2 className="w-5 h-5" />
+          </span>
+          <div className="flex-1">
+            <p className="font-semibold text-sm text-destructive">Delete account</p>
+            <p className="text-xs text-muted-foreground">{deleting ? 'Deleting…' : 'Permanently remove your account and data'}</p>
+          </div>
+          <ChevronRight className="w-4 h-4 text-muted-foreground" />
+        </button>
+      </section>
     </div>
   );
 }
