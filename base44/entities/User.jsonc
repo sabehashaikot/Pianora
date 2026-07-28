@@ -7,6 +7,36 @@
         "admin",
         "user"
       ]
+    },
+    "grade": {
+      "type": "integer",
+      "minimum": 6,
+      "maximum": 12,
+      "description": "Student's school grade"
+    },
+    "years_playing": {
+      "type": "number",
+      "description": "Years the student has been playing piano"
+    },
+    "skill_level": {
+      "type": "string",
+      "enum": [
+        "Beginner",
+        "Intermediate",
+        "Advanced"
+      ]
+    },
+    "lesson_day": {
+      "type": "string",
+      "enum": [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ]
     }
   },
   "required": [
