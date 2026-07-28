@@ -1,59 +1,120 @@
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import {
-  Plus, Music2, ChevronDown, ChevronRight, Trash2, Lightbulb, X, Clock, Pencil,
+  Plus, Music2, ChevronDown, ChevronRight, Trash2, Lightbulb, X, Sparkles, Target,
 } from 'lucide-react';
 import {
-  todayDateStr, statusStyle, statusLabels, formatMinutes,
+  todayDateStr, addDays, statusStyle, statusLabels, formatDate,
 } from '@/lib/practiceUtils';
+import WeekCalendar from '@/components/planner/WeekCalendar';
+import DayPlan from '@/components/planner/DayPlan';
+
+const PIECE_TINTS = ['bg-violet-100 text-violet-700', 'bg-orange-100 text-orange-700', 'bg-teal-100 text-teal-700'];
 
 export default function Planner() {
   const [loading, setLoading] = useState(true);
   const [pieces, setPieces] = useState([]);
   const [sections, setSections] = useState([]);
+  const [tasks, setTasks] = useState([]);
+  const [reflections, setReflections] = useState([]);
+  const [goals, setGoals] = useState([]);
+  const [events, setEvents] = useState([]);
   const [expanded, setExpanded] = useState(null);
   const [showAddPiece, setShowAddPiece] = useState(false);
   const [addingSectionFor, setAddingSectionFor] = useState(null);
+  const [showAddGoal, setShowAddGoal] = useState(false);
+  const [addingTaskFor, setAddingTaskFor] = useState(null);
+
+  const today = todayDateStr();
+  const weekStart = addDays(today, -new Date(today + 'T00:00:00').getDay());
+  const [selectedDay, setSelectedDay] = useState(today);
 
   const load = async () => {
-    const [p, s] = await Promise.all([
+    const [p, s, t, r, g, e] = await Promise.all([
       base44.entities.Piece.list('-created_date', 100),
       base44.entities.Section.list('-created_date', 200),
+      base44.entities.PracticeTask.list('-assigned_date', 300),
+      base44.entities.Reflection.list('-created_date', 200),
+      base44.entities.Goal.list('-created_date', 100),
+      base44.entities.CommunityEvent.list('date', 50),
     ]);
     setPieces(p || []);
     setSections(s || []);
+    setTasks(t || []);
+    setReflections(r || []);
+    setGoals(g || []);
+    setEvents(e || []);
     setLoading(false);
   };
 
   useEffect(() => { load(); }, []);
 
   const sectionsFor = (pieceId) => sections.filter((s) => s.piece_id === pieceId);
-
   const recommendations = buildRecommendations(pieces, sections);
+
+  // Calendar adaptation: per-day task counts + whether actually practiced (reflection logged)
+  const dayInfo = {};
+  for (const t of tasks) {
+    const d = (t.assigned_date || '').slice(0, 10);
+    if (!d) continue;
+    dayInfo[d] = dayInfo[d] || { total: 0, completed: 0, practiced: false };
+    dayInfo[d].total += 1;
+    if (t.completed) dayInfo[d].completed += 1;
+  }
+  for (const r of reflections) {
+    const d = (r.practice_date || '').slice(0, 10);
+    if (d && (r.session_minutes || 0) > 0) {
+      dayInfo[d] = dayInfo[d] || { total: 0, completed: 0, practiced: false };
+      dayInfo[d].practiced = true;
+    }
+  }
+
+  const toggleTask = async (t) => {
+    await base44.entities.PracticeTask.update(t.id, {
+      completed: !t.completed,
+      completed_date: !t.completed ? todayDateStr() : null,
+    });
+    load();
+  };
+
+  const upcomingGoals = [
+    ...goals.filter((g) => g.status === 'active').map((g) => ({
+      title: g.title,
+      meta: `${g.target_date ? formatDate(g.target_date) : 'No date'} · ${goalTypeLabel(g.type)}`,
+    })),
+    ...events
+      .filter((e) => e.date && new Date(e.date) >= new Date(today))
+      .slice(0, 3)
+      .map((e) => ({
+        title: e.title,
+        meta: `${e.date ? formatDate(e.date) : 'TBD'} · ${eventTypeLabel(e.event_type)}`,
+      })),
+  ].slice(0, 5);
 
   return (
     <div className="space-y-5 pt-2 animate-in">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-2xl font-semibold">Practice Planner</h1>
-          <p className="text-sm text-muted-foreground">Pieces, sections & smart suggestions</p>
+          <h1 className="font-display text-2xl font-semibold text-primary">Practice Planner</h1>
+          <p className="text-sm text-muted-foreground">Your weekly practice plan</p>
         </div>
         <button onClick={() => setShowAddPiece(true)} className="btn-primary px-4 py-2.5">
           <Plus className="w-4 h-4" /> Piece
         </button>
       </div>
 
-      {/* Adaptive recommendations */}
+      {/* Smart Recommendations */}
       {recommendations.length > 0 && (
-        <section className="card p-4 bg-gradient-to-br from-primary/5 to-transparent">
-          <div className="flex items-center gap-2 mb-3">
-            <Lightbulb className="w-4 h-4 text-accent" />
-            <h2 className="font-semibold text-sm">Smart suggestions</h2>
+        <section className="rounded-3xl border bg-[#F4EEDD] border-[#E6DCC5] p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <Lightbulb className="w-4 h-4 text-primary" />
+            <h2 className="font-display font-semibold text-primary">Smart Recommendations</h2>
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {recommendations.map((r, i) => (
               <div key={i} className="flex items-start gap-2.5 text-sm">
-                <span className="grid place-items-center w-5 h-5 rounded-full bg-accent/20 text-accent text-[10px] font-bold mt-0.5 flex-shrink-0">{i + 1}</span>
+                <Sparkles className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
                 <p className="text-foreground/80 leading-snug">{r}</p>
               </div>
             ))}
@@ -61,32 +122,49 @@ export default function Planner() {
         </section>
       )}
 
-      {/* Pieces */}
+      {/* This Week calendar */}
       <section className="space-y-3">
-        {loading && <div className="text-center py-10 text-muted-foreground text-sm">Loading…</div>}
-        {pieces.map((p) => {
+        <h2 className="font-display text-lg font-semibold text-primary">This Week</h2>
+        <WeekCalendar weekStart={weekStart} selected={selectedDay} onSelect={setSelectedDay} dayInfo={dayInfo} />
+        <DayPlan
+          date={selectedDay}
+          tasks={tasks}
+          onToggle={toggleTask}
+          onAdd={() => setAddingTaskFor(selectedDay)}
+        />
+      </section>
+
+      {/* Pieces & Sections */}
+      <section className="space-y-3">
+        <h2 className="font-display text-lg font-semibold text-primary">Pieces & Sections</h2>
+        {loading && <div className="text-center py-6 text-muted-foreground text-sm">Loading…</div>}
+        {pieces.map((p, idx) => {
           const secs = sectionsFor(p.id);
           const isOpen = expanded === p.id;
+          const tint = PIECE_TINTS[idx % PIECE_TINTS.length];
           return (
             <div key={p.id} className="card overflow-hidden">
               <button
                 onClick={() => setExpanded(isOpen ? null : p.id)}
                 className="w-full flex items-center gap-3 p-4 text-left active:bg-secondary/50 transition"
               >
-                <span className="grid place-items-center w-11 h-11 rounded-xl bg-secondary text-primary">
+                <span className={`grid place-items-center w-11 h-11 rounded-xl ${tint}`}>
                   <Music2 className="w-5 h-5" />
                 </span>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-sm truncate">{p.title}</p>
                   <p className="text-xs text-muted-foreground truncate">
-                    {p.composer || '—'}{p.key_signature ? ` · ${p.key_signature}` : ''} · {secs.length} section{secs.length !== 1 ? 's' : ''}
+                    {p.composer || '—'}{p.key_signature ? ` · ${p.key_signature}` : ''}
                   </p>
                 </div>
-                <span className={`pill ${statusStyle[p.status]}`}>{statusLabels[p.status]}</span>
-                {isOpen ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+                {isOpen ? <ChevronDown className="w-5 h-5 text-muted-foreground" /> : <ChevronRight className="w-5 h-5 text-muted-foreground" />}
               </button>
               {isOpen && (
                 <div className="px-4 pb-4 space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className={`pill ${statusStyle[p.status]}`}>{statusLabels[p.status]}</span>
+                    <span className="text-[11px] text-muted-foreground">{secs.length} section{secs.length !== 1 ? 's' : ''}</span>
+                  </div>
                   {p.teacher_notes && (
                     <div className="rounded-2xl bg-secondary/60 p-3 text-xs text-secondary-foreground">
                       <p className="font-semibold mb-0.5">Teacher notes</p>
@@ -125,9 +203,38 @@ export default function Planner() {
         )}
       </section>
 
+      {/* Goals & Events */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-lg font-semibold text-primary">Goals & Events</h2>
+          <button onClick={() => setShowAddGoal(true)} className="grid place-items-center w-7 h-7 rounded-full bg-secondary text-primary active:scale-95">
+            <Plus className="w-4 h-4" />
+          </button>
+        </div>
+        {upcomingGoals.length === 0 ? (
+          <div className="card p-6 text-center text-sm text-muted-foreground">No upcoming goals or events.</div>
+        ) : (
+          upcomingGoals.map((g, i) => (
+            <div key={i} className="card p-4 flex items-center gap-3">
+              <span className="grid place-items-center w-11 h-11 rounded-full bg-amber-100 text-amber-700">
+                <Target className="w-5 h-5" />
+              </span>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-sm truncate">{g.title}</p>
+                <p className="text-xs text-muted-foreground truncate">{g.meta}</p>
+              </div>
+            </div>
+          ))
+        )}
+      </section>
+
       {showAddPiece && <AddPieceModal onClose={() => setShowAddPiece(false)} onSaved={() => { setShowAddPiece(false); load(); }} />}
       {addingSectionFor && (
         <AddSectionModal piece={addingSectionFor} onClose={() => setAddingSectionFor(null)} onSaved={() => { setAddingSectionFor(null); load(); }} />
+      )}
+      {showAddGoal && <AddGoalModal onClose={() => setShowAddGoal(false)} onSaved={() => { setShowAddGoal(false); load(); }} />}
+      {addingTaskFor && (
+        <AddTaskModal date={addingTaskFor} pieces={pieces} onClose={() => setAddingTaskFor(null)} onSaved={() => { setAddingTaskFor(null); load(); }} />
       )}
     </div>
   );
@@ -156,6 +263,19 @@ function buildRecommendations(pieces, sections) {
 function deleteSection(id, reload) {
   if (!confirm('Delete this section?')) return;
   base44.entities.Section.delete(id).then(reload);
+}
+
+function goalTypeLabel(t) {
+  return { recital: 'Recital', audition: 'Audition', competition: 'Competition', milestone: 'Milestone' }[t] || t || 'Goal';
+}
+function eventTypeLabel(t) {
+  return {
+    senior_center: 'Senior Center',
+    community_event: 'Community Event',
+    school_concert: 'School Concert',
+    volunteer: 'Volunteer',
+    fundraiser: 'Fundraiser',
+  }[t] || t || 'Event';
 }
 
 function AddPieceModal({ onClose, onSaved }) {
@@ -242,6 +362,88 @@ function AddSectionModal({ piece, onClose, onSaved }) {
       <Textarea label="Teacher notes" value={form.teacher_notes} onChange={(v) => setForm({ ...form, teacher_notes: v })} placeholder="Hands separately first…" />
       <button onClick={save} disabled={saving} className="btn-primary w-full">
         <Plus className="w-4 h-4" /> {saving ? 'Saving…' : 'Add section'}
+      </button>
+    </Modal>
+  );
+}
+
+function AddGoalModal({ onClose, onSaved }) {
+  const [form, setForm] = useState({ title: '', type: 'milestone', target_date: '' });
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    if (!form.title.trim()) return;
+    setSaving(true);
+    await base44.entities.Goal.create({ ...form, status: 'active' });
+    setSaving(false);
+    onSaved();
+  };
+
+  return (
+    <Modal title="Add goal" onClose={onClose}>
+      <Input label="Title" value={form.title} onChange={(v) => setForm({ ...form, title: v })} placeholder="Winter Recital Performance" />
+      <div>
+        <Label>Type</Label>
+        <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
+          <option value="milestone">Milestone</option>
+          <option value="recital">Recital</option>
+          <option value="audition">Audition</option>
+          <option value="competition">Competition</option>
+        </select>
+      </div>
+      <Input label="Target date" value={form.target_date} onChange={(v) => setForm({ ...form, target_date: v })} placeholder="2026-08-15" />
+      <button onClick={save} disabled={saving} className="btn-primary w-full">
+        <Plus className="w-4 h-4" /> {saving ? 'Saving…' : 'Add goal'}
+      </button>
+    </Modal>
+  );
+}
+
+function AddTaskModal({ date, pieces, onClose, onSaved }) {
+  const [form, setForm] = useState({ title: '', piece_id: '', estimated_minutes: 15, priority: 'medium' });
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    if (!form.title.trim()) return;
+    setSaving(true);
+    const piece = pieces.find((p) => p.id === form.piece_id);
+    await base44.entities.PracticeTask.create({
+      title: form.title.trim(),
+      piece_id: form.piece_id || null,
+      piece_title: piece?.title || null,
+      assigned_date: date,
+      estimated_minutes: Number(form.estimated_minutes) || 10,
+      priority: form.priority,
+      type: piece ? 'piece' : 'technique',
+      completed: false,
+    });
+    setSaving(false);
+    onSaved();
+  };
+
+  return (
+    <Modal title={`Add task · ${formatDate(date, { weekday: 'short', month: 'short', day: 'numeric' })}`} onClose={onClose}>
+      <Input label="Task" value={form.title} onChange={(v) => setForm({ ...form, title: v })} placeholder="Slow practice, measures 12–16" />
+      <div>
+        <Label>Piece (optional)</Label>
+        <select value={form.piece_id} onChange={(e) => setForm({ ...form, piece_id: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
+          <option value="">— Technique / other —</option>
+          {pieces.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+        </select>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Input label="Minutes" value={form.estimated_minutes} onChange={(v) => setForm({ ...form, estimated_minutes: v })} placeholder="15" />
+        <div>
+          <Label>Priority</Label>
+          <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+      </div>
+      <button onClick={save} disabled={saving} className="btn-primary w-full">
+        <Plus className="w-4 h-4" /> {saving ? 'Saving…' : 'Add task'}
       </button>
     </Modal>
   );
