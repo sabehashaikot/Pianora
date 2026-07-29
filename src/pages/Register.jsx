@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Loader2, ArrowRight } from "lucide-react";
@@ -22,6 +22,17 @@ export default function Register() {
 
   const returnTo = safeReturnTo();
 
+  // Clear any stale token from a previous session before starting registration.
+  // A leftover Authorization header makes verify-otp look up the old user and
+  // fail with "User not found".
+  useEffect(() => {
+    const stale = window.localStorage.getItem("base44_access_token") || window.localStorage.getItem("token");
+    if (stale) {
+      const url = "/register?clear_access_token=true" + (returnTo !== "/" ? "&returnTo=" + encodeURIComponent(returnTo) : "");
+      window.location.replace(url);
+    }
+  }, []);
+
   const handleAccount = async (e) => {
     e.preventDefault();
     setError("");
@@ -44,8 +55,8 @@ export default function Register() {
     setError("");
     setLoading(true);
     try {
-      const result = await base44.auth.verifyOtp({ email, otpCode });
-      if (result?.access_token) base44.auth.setToken(result.access_token);
+      await base44.auth.verifyOtp({ email, otpCode });
+      await base44.auth.loginViaEmailPassword(email, password);
       setStep("profile");
     } catch (err) {
       setError(err.message || "Invalid verification code");
