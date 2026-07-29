@@ -5,6 +5,7 @@ import { Loader2, ArrowRight } from "lucide-react";
 import AuthShell from "@/components/AuthShell";
 import GoogleIcon from "@/components/GoogleIcon";
 import { safeReturnTo } from "@/lib/authReturnTo";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -14,7 +15,8 @@ export default function Register() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [step, setStep] = useState("account"); // account | profile | pending
+  const [step, setStep] = useState("account"); // account | verify | profile
+  const [otp, setOtp] = useState("");
   const [profile, setProfile] = useState({ grade: 6, years_playing: 1, skill_level: "Beginner", lesson_day: "Monday" });
 
   const returnTo = safeReturnTo();
@@ -40,12 +42,33 @@ export default function Register() {
     setLoading(true);
     try {
       await base44.auth.register({ email, password });
-      await base44.auth.loginViaEmailPassword(email, password);
-      setStep("profile");
+      setStep("verify");
     } catch (err) {
       setError(err.message || "Registration failed");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleVerify = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      const res = await base44.auth.verifyOtp({ email, otpCode: otp });
+      base44.auth.setToken(res.access_token);
+      setStep("profile");
+    } catch (err) {
+      setError(err.message || "Invalid verification code");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    try {
+      await base44.auth.resendOtp(email);
+    } catch {
+      /* ignore */
     }
   };
 
@@ -68,6 +91,45 @@ export default function Register() {
       setLoading(false);
     }
   };
+
+  if (step === "verify") {
+    return (
+      <AuthShell>
+        <h1 className="font-display text-2xl font-semibold">Verify your email</h1>
+        <p className="text-sm text-muted-foreground mt-1 mb-6">
+          We sent a code to <span className="font-semibold text-foreground">{email}</span>. Enter it below.
+        </p>
+
+        {error && <div className="mb-4 p-3 rounded-2xl bg-destructive/10 text-destructive text-sm">{error}</div>}
+
+        <div className="flex justify-center mb-6">
+          <InputOTP maxLength={6} value={otp} onChange={(v) => setOtp(v)}>
+            <InputOTPGroup>
+              <InputOTPSlot index={0} />
+              <InputOTPSlot index={1} />
+              <InputOTPSlot index={2} />
+              <InputOTPSlot index={3} />
+              <InputOTPSlot index={4} />
+              <InputOTPSlot index={5} />
+            </InputOTPGroup>
+          </InputOTP>
+        </div>
+
+        <button onClick={handleVerify} disabled={loading || otp.length < 6} className="btn-primary w-full h-12">
+          {loading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" /> Verifying…
+            </>
+          ) : (
+            "Verify"
+          )}
+        </button>
+        <button onClick={handleResend} className="w-full mt-3 text-sm text-primary font-semibold hover:underline">
+          Resend code
+        </button>
+      </AuthShell>
+    );
+  }
 
   if (step === "profile") {
     return (
