@@ -39,15 +39,9 @@ export default function Register() {
     }
     setLoading(true);
     try {
-      const result = await base44.auth.register({ email, password });
-      // If the app requires admin approval, register only creates a pending access
-      // request — no user exists yet, so the OTP step would fail with "User not found".
-      if (result?.access_request_created || result?.status === "pending") {
-        setStep("pending");
-      } else {
-        await base44.auth.loginViaEmailPassword(email, password);
-        setStep("profile");
-      }
+      await base44.auth.register({ email, password });
+      await base44.auth.loginViaEmailPassword(email, password);
+      setStep("profile");
     } catch (err) {
       setError(err.message || "Registration failed");
     } finally {
@@ -74,32 +68,6 @@ export default function Register() {
       setLoading(false);
     }
   };
-
-  if (step === "pending") {
-    return (
-      <AuthShell
-        footer={
-          <>
-            Already approved?{" "}
-            <Link
-              to={"/login" + (returnTo !== "/" ? "?returnTo=" + encodeURIComponent(returnTo) : "")}
-              className="text-primary font-semibold hover:underline"
-            >
-              Log in
-            </Link>
-          </>
-        }
-      >
-        <h1 className="font-display text-2xl font-semibold">Access requested</h1>
-        <p className="text-sm text-muted-foreground mt-1 mb-6">
-          We sent your request to <span className="font-semibold text-foreground">{email}</span>. You'll get an email once an admin approves your account, after which you can log in.
-        </p>
-        <Link to={"/login" + (returnTo !== "/" ? "?returnTo=" + encodeURIComponent(returnTo) : "")} className="btn-primary w-full h-12">
-          Back to login
-        </Link>
-      </AuthShell>
-    );
-  }
 
   if (step === "profile") {
     return (
