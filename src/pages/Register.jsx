@@ -2,10 +2,8 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Loader2, ArrowRight } from "lucide-react";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import AuthShell from "@/components/AuthShell";
 import GoogleIcon from "@/components/GoogleIcon";
-import { toast } from "@/components/ui/use-toast";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -16,8 +14,7 @@ export default function Register() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [step, setStep] = useState("account"); // account | otp | profile
-  const [otpCode, setOtpCode] = useState("");
+  const [step, setStep] = useState("account"); // account | profile | pending
   const [profile, setProfile] = useState({ grade: 6, years_playing: 1, skill_level: "Beginner", lesson_day: "Monday" });
 
   const returnTo = safeReturnTo();
@@ -48,36 +45,13 @@ export default function Register() {
       if (result?.access_request_created || result?.status === "pending") {
         setStep("pending");
       } else {
-        setStep("otp");
+        await base44.auth.loginViaEmailPassword(email, password);
+        setStep("profile");
       }
     } catch (err) {
       setError(err.message || "Registration failed");
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleVerify = async () => {
-    setError("");
-    setLoading(true);
-    try {
-      await base44.auth.verifyOtp({ email, otpCode });
-      await base44.auth.loginViaEmailPassword(email, password);
-      setStep("profile");
-    } catch (err) {
-      setError(err.message || "Invalid verification code");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleResend = async () => {
-    setError("");
-    try {
-      await base44.auth.resendOtp(email);
-      toast({ title: "Code sent", description: "Check your email for the new code." });
-    } catch (err) {
-      setError(err.message || "Failed to resend code");
     }
   };
 
@@ -123,40 +97,6 @@ export default function Register() {
         <Link to={"/login" + (returnTo !== "/" ? "?returnTo=" + encodeURIComponent(returnTo) : "")} className="btn-primary w-full h-12">
           Back to login
         </Link>
-      </AuthShell>
-    );
-  }
-
-  if (step === "otp") {
-    return (
-      <AuthShell>
-        <h1 className="font-display text-2xl font-semibold">Verify your email</h1>
-        <p className="text-sm text-muted-foreground mt-1 mb-6">We sent a code to {email}</p>
-        {error && <div className="mb-4 p-3 rounded-2xl bg-destructive/10 text-destructive text-sm">{error}</div>}
-        <div className="flex justify-center mb-6">
-          <InputOTP maxLength={6} value={otpCode} onChange={setOtpCode} autoFocus autoComplete="one-time-code">
-            <InputOTPGroup>
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <InputOTPSlot key={i} index={i} />
-              ))}
-            </InputOTPGroup>
-          </InputOTP>
-        </div>
-        <button onClick={handleVerify} disabled={loading || otpCode.length < 6} className="btn-primary w-full h-12">
-          {loading ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" /> Verifying…
-            </>
-          ) : (
-            "Verify"
-          )}
-        </button>
-        <p className="text-center text-sm text-muted-foreground mt-4">
-          Didn't receive the code?{" "}
-          <button onClick={handleResend} className="text-primary font-semibold hover:underline">
-            Resend
-          </button>
-        </p>
       </AuthShell>
     );
   }
