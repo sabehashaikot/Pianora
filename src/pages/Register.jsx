@@ -42,7 +42,15 @@ export default function Register() {
     setLoading(true);
     try {
       await base44.auth.register({ email, password });
-      setStep("verify");
+      // If the platform allows login without verification, skip OTP entirely.
+      try {
+        await base44.auth.loginViaEmailPassword(email, password);
+        setStep("profile");
+        return;
+      } catch (loginErr) {
+        // Verification required — prompt for the code sent to their email.
+        setStep("verify");
+      }
     } catch (err) {
       setError(err.message || "Registration failed");
     } finally {
