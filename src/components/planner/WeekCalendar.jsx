@@ -1,6 +1,7 @@
 import { addDays, todayDateStr } from '@/lib/practiceUtils';
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DOW_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 // dayInfo: { [isoDate]: { total, completed, practiced } }
 export default function WeekCalendar({ weekStart, selected, onSelect, dayInfo = {}, lessonDay }) {
@@ -11,11 +12,13 @@ export default function WeekCalendar({ weekStart, selected, onSelect, dayInfo = 
     <div className="flex gap-1.5">
       {days.map((iso) => {
         const [y, m, dd] = iso.split('-').map(Number);
-        const dow = DOW[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()];
+        const date = new Date(Date.UTC(y, m - 1, dd));
+        const dow = DOW[date.getUTCDay()];
+        const fullDow = DOW_FULL[date.getUTCDay()];
         const num = dd;
         const isSel = iso === selected;
         const isToday = iso === today;
-        const isLesson = !!(lessonDay && lessonDay === dow);
+        const isLesson = !!(lessonDay && lessonDay === fullDow);
         const info = dayInfo[iso] || {};
         const practiced = info.practiced;
         const hasTasks = info.total > 0;

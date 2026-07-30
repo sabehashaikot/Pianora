@@ -5,6 +5,7 @@ import { Flame, Clock, Trophy, Mic, Music2, CalendarHeart, ChevronRight, BookOpe
 import PracticeProfileCard from '@/components/PracticeProfileCard';
 import { BarChart, Bar, XAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import { calculateStreak, formatMinutes, formatDate, relativeDay, statusStyle, statusLabels } from '@/lib/practiceUtils';
+import { mergeWithCachedProfile } from '@/lib/profileCache';
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -19,6 +20,7 @@ export default function Profile() {
       const { me } = base44.auth;
       let user;
       try { user = await me(); } catch { user = null; }
+      user = mergeWithCachedProfile(user);
       setUser(user);
       const [p, recs, refs, g] = await Promise.all([
         base44.entities.Piece.list(),

@@ -5,6 +5,7 @@ import { Flame, Mic, ChevronRight, CalendarHeart, Music2, Clock, TrendingUp, Arr
 import {
   todayDateStr, formatMinutes, formatDate, calculateStreak, priorityStyle, statusStyle, statusLabels,
 } from '@/lib/practiceUtils';
+import { mergeWithCachedProfile } from '@/lib/profileCache';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -31,7 +32,7 @@ export default function Home() {
       setGoals(g || []);
       setReflections(r || []);
       setRecordings(recs || []);
-      try { setUser(await base44.auth.me()); } catch { setUser(null); }
+      try { setUser(mergeWithCachedProfile(await base44.auth.me())); } catch { setUser(null); }
       setLoading(false);
     })();
   }, []);
@@ -206,7 +207,7 @@ function WelcomeState({ name, navigate }) {
         </p>
       </div>
       <div className="space-y-3 max-w-sm mx-auto">
-        <button onClick={() => navigate('/planner')} className="btn-primary w-full">
+        <button onClick={() => navigate('/planner?addPiece=true')} className="btn-primary w-full">
           <Plus className="w-4 h-4" /> Add your first piece
         </button>
         <button onClick={() => navigate('/recording')} className="btn-ghost w-full">

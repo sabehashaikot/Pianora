@@ -99,6 +99,13 @@ export default function Register() {
         skill_level: profile.skill_level,
         lesson_day: profile.lesson_day,
       });
+      // Verify the save persisted by re-fetching the user, and stash the
+      // result in sessionStorage as a fallback for pages whose own me()
+      // call might race the redirect.
+      const freshMe = await base44.auth.me().catch(() => null);
+      if (freshMe) {
+        try { sessionStorage.setItem('cadence_profile_cache', JSON.stringify(freshMe)); } catch {}
+      }
       try { sessionStorage.removeItem('cadence_reg_username'); } catch {}
       window.location.href = returnTo;
     } catch (err) {

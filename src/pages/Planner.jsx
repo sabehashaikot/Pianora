@@ -6,6 +6,7 @@ import {
 import {
   todayDateStr, addDays, statusStyle, statusLabels, formatDate,
 } from '@/lib/practiceUtils';
+import { mergeWithCachedProfile } from '@/lib/profileCache';
 import WeekCalendar from '@/components/planner/WeekCalendar';
 import DayPlan from '@/components/planner/DayPlan';
 import { buildWeekPlan } from '@/lib/weekPlan';
@@ -47,7 +48,7 @@ export default function Planner() {
     setReflections(r || []);
     setGoals(g || []);
     setEvents(e || []);
-    const me = await base44.auth.me().catch(() => null);
+    const me = mergeWithCachedProfile(await base44.auth.me().catch(() => null));
     if (me?.lesson_day) setLessonDay(me.lesson_day);
     setLoading(false);
   };

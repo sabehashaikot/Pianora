@@ -84,7 +84,7 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
         ordered.sort((a, b) => (practiced[a.key] || 0) - (practiced[b.key] || 0) || b.weight - a.weight);
       }
     }
-    const slots = isLesson ? 2 : 3;
+    const slots = isLesson ? 0 : 3;
     const items = [];
     for (let k = 0; k < ordered.length && items.length < slots; k++) {
       const it = ordered[(cursor + k) % ordered.length];
