@@ -45,7 +45,8 @@ export default function Profile() {
       await base44.auth.logout('/login');
     } catch (e) {
       setDeleting(false);
-      alert('Could not delete account. Please try again or contact support.');
+      const msg = e?.data?.error || e?.message || 'Could not delete account. Please try again or contact support.';
+      alert(msg);
     }
   };
 
