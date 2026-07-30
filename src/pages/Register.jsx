@@ -19,22 +19,33 @@ export default function Register() {
   const [step, setStep] = useState("account"); // account | verify | profile
   const [otp, setOtp] = useState("");
   const [profile, setProfile] = useState({ grade: 6, years_playing: 1, skill_level: "Beginner", lesson_day: "Monday" });
+  const [sessionReady, setSessionReady] = useState(false);
 
   const returnTo = safeReturnTo();
 
-  // The SDK client is created at module-load time with whatever token is in
-  // localStorage (base44_access_token). If a previous login left a stale
-  // token there, verifyOtp sends it and the server looks up the WRONG user
-  // — causing "User not found" or "Invalid verification code" even when the
-  // code is correct. We must clear the token BEFORE the client is created,
-  // which means redirecting with ?clear_access_token=true (app-params.js
-  // strips the token at module load, before createClient runs).
+  // CRITICAL: The SDK client is created at module-load time with whatever token
+  // is in localStorage (base44_access_token). If a previous login (e.g. the
+  // Gmail admin) left a stale token there, register() and verifyOtp send it
+  // and the server looks up the WRONG user — the OTP is rejected even when
+  // the code is correct.
+  //
+  // We must clear the token BEFORE any SDK call is made. app-params.js strips
+  // the localStorage token at module load when ?clear_access_token=true is in
+  // the URL. So on first visit we redirect to that URL, blocking the form
+  // (via sessionReady=false) until the redirect completes and the token is gone.
   useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const isClean = urlParams.get("clear_access_token") === "true";
+    if (isClean) {
+      // Token already stripped by app-params.js — safe to show the form.
+      setSessionReady(true);
+      return;
+    }
+    const buildUrl = () =>
+      "/register?clear_access_token=true" + (returnTo !== "/" ? "&returnTo=" + encodeURIComponent(returnTo) : "");
     (async () => {
-      const buildUrl = () =>
-        "/register?clear_access_token=true" + (returnTo !== "/" ? "&returnTo=" + encodeURIComponent(returnTo) : "");
-      // If logged in as another user, log out to clear the server-side session,
-      // then redirect back with clear_access_token=true to strip localStorage.
+      // If logged in as another user, log out to clear the server-side session
+      // (HTTP-only cookie), which also redirects to buildUrl().
       try {
         const isAuth = await base44.auth.isAuthenticated();
         if (isAuth) {
@@ -42,11 +53,8 @@ export default function Register() {
           return;
         }
       } catch {}
-      // Not authenticated, but there might still be a stale localStorage token.
-      const stale = window.localStorage.getItem("base44_access_token") || window.localStorage.getItem("token");
-      if (stale) {
-        window.location.replace(buildUrl());
-      }
+      // Not authenticated — just redirect to strip the stale localStorage token.
+      window.location.replace(buildUrl());
     })();
   }, []);
 
@@ -83,12 +91,6 @@ export default function Register() {
     try {
       // Step 1: Verify the OTP code the user received.
       await base44.auth.verifyOtp({ email: cleanEmail, otpCode: cleanOtp });
-      // Step 2: Log in to establish the auth session (token is auto-stored by the SDK).
-      const loginRes = await base44.auth.loginViaEmailPassword(cleanEmail, regPassword);
-      const token = loginRes?.access_token;
-      if (token) base44.auth.setToken(token);
-      // Step 3: Proceed to profile setup.
-      setStep("profile");
     } catch (err) {
       const msg = (err.message || "Invalid verification code").toLowerCase();
       if (msg.includes("user not found") || msg.includes("not found")) {
@@ -97,9 +99,24 @@ export default function Register() {
       } else {
         setError(err.message || "Invalid verification code");
       }
-    } finally {
       setLoading(false);
+      return;
     }
+    // Step 2: Log in to establish the auth session (token is auto-stored by the SDK).
+    try {
+      const loginRes = await base44.auth.loginViaEmailPassword(cleanEmail, regPassword);
+      const token = loginRes?.access_token;
+      if (token) base44.auth.setToken(token);
+    } catch (err) {
+      // verifyOtp succeeded but login failed — the account IS verified, so the
+      // issue is likely credentials or a transient error. Show a specific message.
+      setError("Email verified, but could not sign in: " + (err.message || "Unknown error"));
+      setLoading(false);
+      return;
+    }
+    // Step 3: Proceed to profile setup.
+    setStep("profile");
+    setLoading(false);
   };
 
   const handleResend = async () => {
@@ -148,6 +165,14 @@ export default function Register() {
       setLoading(false);
     }
   };
+
+  if (!sessionReady) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   if (step === "verify") {
     return (
