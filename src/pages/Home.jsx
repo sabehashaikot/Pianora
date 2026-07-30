@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { Flame, Mic, ChevronRight, CalendarHeart, Music2, Clock, TrendingUp, ArrowRight } from 'lucide-react';
+import { Flame, Mic, ChevronRight, CalendarHeart, Music2, Clock, TrendingUp, ArrowRight, Plus } from 'lucide-react';
 import {
   todayDateStr, formatMinutes, formatDate, calculateStreak, priorityStyle, statusStyle, statusLabels,
 } from '@/lib/practiceUtils';
@@ -14,6 +14,7 @@ export default function Home() {
   const [goals, setGoals] = useState([]);
   const [reflections, setReflections] = useState([]);
   const [recordings, setRecordings] = useState([]);
+  const [user, setUser] = useState(null);
 
   useEffect(() => {
     (async () => {
@@ -30,6 +31,7 @@ export default function Home() {
       setGoals(g || []);
       setReflections(r || []);
       setRecordings(recs || []);
+      try { setUser(await base44.auth.me()); } catch { setUser(null); }
       setLoading(false);
     })();
   }, []);
@@ -42,6 +44,12 @@ export default function Home() {
 
   if (loading) {
     return <LoadingScreen />;
+  }
+
+  const isEmpty = pieces.length === 0 && tasks.length === 0 && reflections.length === 0 && recordings.length === 0 && goals.length === 0;
+
+  if (isEmpty) {
+    return <WelcomeState name={user?.full_name} navigate={navigate} />;
   }
 
   return (
@@ -181,6 +189,32 @@ function greeting() {
   if (h < 12) return 'Good morning';
   if (h < 18) return 'Good afternoon';
   return 'Good evening';
+}
+
+function WelcomeState({ name, navigate }) {
+  return (
+    <div className="space-y-6 pt-6 animate-in text-center">
+      <div className="grid place-items-center w-20 h-20 rounded-3xl bg-gradient-to-br from-primary to-[hsl(320,40%,45%)] text-white shadow-lg shadow-primary/30 mx-auto">
+        <Music2 className="w-10 h-10" />
+      </div>
+      <div>
+        <h1 className="font-display text-3xl font-semibold leading-tight">
+          Welcome to <span className="gradient-text">Cadence</span>!
+        </h1>
+        <p className="text-sm text-muted-foreground mt-2 max-w-sm mx-auto">
+          {name ? `${name.split(' ')[0]}, your` : 'Your'} practice companion is ready. Add your first piece to start building your weekly plan.
+        </p>
+      </div>
+      <div className="space-y-3 max-w-sm mx-auto">
+        <button onClick={() => navigate('/planner')} className="btn-primary w-full">
+          <Plus className="w-4 h-4" /> Add your first piece
+        </button>
+        <button onClick={() => navigate('/recording')} className="btn-ghost w-full">
+          <Mic className="w-4 h-4" /> Record a take
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function LoadingScreen() {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Flame, Clock, Trophy, Mic, Music2, CalendarHeart, ChevronRight, BookOpen, LogOut, Trash2 } from 'lucide-react';
+import PracticeProfileCard from '@/components/PracticeProfileCard';
 import { BarChart, Bar, XAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import { calculateStreak, formatMinutes, formatDate, relativeDay, statusStyle, statusLabels } from '@/lib/practiceUtils';
 
@@ -70,6 +71,9 @@ export default function Profile() {
         <p className="text-xs text-muted-foreground">{user?.email || ''}</p>
         <span className="pill bg-accent/15 text-accent-foreground mt-2">Piano Student</span>
       </div>
+
+      {/* Practice profile */}
+      <PracticeProfileCard user={user} />
 
       {/* Quick stats */}
       <div className="grid grid-cols-4 gap-2">
