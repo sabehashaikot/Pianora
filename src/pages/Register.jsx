@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Loader2, ArrowRight } from "lucide-react";
@@ -19,42 +19,8 @@ export default function Register() {
   const [step, setStep] = useState("account"); // account | verify | profile
   const [otp, setOtp] = useState("");
   const [profile, setProfile] = useState({ grade: 6, years_playing: 1, skill_level: "Beginner", lesson_day: "Monday" });
-  const [sessionReady, setSessionReady] = useState(false);
 
   const returnTo = safeReturnTo();
-
-  // CRITICAL: The SDK client is created at module-load time with whatever token
-  // is in localStorage (base44_access_token). If a previous login (e.g. the
-  // Gmail admin) left a stale token there, register() and verifyOtp send it
-  // and the server looks up the WRONG user — the OTP is rejected even when
-  // the code is correct.
-  //
-  // We must clear the token BEFORE any SDK call is made. app-params.js strips
-  // the localStorage token at module load when ?clear_access_token=true is in
-  // the URL. So on first visit we redirect to that URL, blocking the form
-  // (via sessionReady=false) until the redirect completes and the token is gone.
-  useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const isClean = urlParams.get("clear_access_token") === "true";
-    if (isClean) {
-      // Token already stripped by app-params.js — safe to show the form.
-      setSessionReady(true);
-      return;
-    }
-    const buildUrl = () =>
-      "/register?clear_access_token=true" + (returnTo !== "/" ? "&returnTo=" + encodeURIComponent(returnTo) : "");
-    // ALWAYS log out to clear the HTTP-only session cookie — even if
-    // isAuthenticated() returns false (it may check localStorage, not the
-    // cookie). A stale cookie makes verifyOtp look up the wrong user.
-    try { base44.auth.logout(buildUrl()); } catch {}
-    // Also clear localStorage tokens directly (don't rely on app-params.js).
-    try {
-      window.localStorage.removeItem("base44_access_token");
-      window.localStorage.removeItem("token");
-    } catch {}
-    // Fallback: if logout() didn't redirect within 2s, force the redirect.
-    setTimeout(() => { try { window.location.replace(buildUrl()); } catch {} }, 2000);
-  }, []);
 
   const handleAccount = async (e) => {
     e.preventDefault();
@@ -163,14 +129,6 @@ export default function Register() {
       setLoading(false);
     }
   };
-
-  if (!sessionReady) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
 
   if (step === "verify") {
     return (
