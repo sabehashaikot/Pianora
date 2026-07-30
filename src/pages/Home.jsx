@@ -49,7 +49,7 @@ export default function Home() {
   const isEmpty = pieces.length === 0 && tasks.length === 0 && reflections.length === 0 && recordings.length === 0 && goals.length === 0;
 
   if (isEmpty) {
-    return <WelcomeState name={user?.full_name} navigate={navigate} />;
+    return <WelcomeState name={user?.username || user?.full_name} navigate={navigate} />;
   }
 
   return (

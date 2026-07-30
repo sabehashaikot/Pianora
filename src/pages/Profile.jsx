@@ -67,13 +67,13 @@ export default function Profile() {
         <div className="grid place-items-center w-20 h-20 rounded-full bg-gradient-to-br from-primary to-[hsl(320,40%,45%)] text-white text-3xl font-display font-bold mx-auto shadow-lg shadow-primary/30">
           {(user?.full_name || 'S').charAt(0).toUpperCase()}
         </div>
-        <h1 className="font-display text-xl font-semibold mt-3">{user?.full_name || 'Student'}</h1>
+        <h1 className="font-display text-xl font-semibold mt-3">{user?.username || user?.full_name || 'Student'}</h1>
         <p className="text-xs text-muted-foreground">{user?.email || ''}</p>
         <span className="pill bg-accent/15 text-accent-foreground mt-2">Piano Student</span>
       </div>
 
       {/* Practice profile */}
-      <PracticeProfileCard user={user} />
+      <PracticeProfileCard user={user} onUpdated={setUser} />
 
       {/* Quick stats */}
       <div className="grid grid-cols-4 gap-2">

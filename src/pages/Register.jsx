@@ -13,6 +13,7 @@ export default function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [username, setUsername] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState("account"); // account | verify | profile
@@ -87,6 +88,7 @@ export default function Register() {
     setLoading(true);
     try {
       await base44.auth.updateMe({
+        username,
         grade: Number(profile.grade),
         years_playing: Number(profile.years_playing),
         skill_level: profile.skill_level,
@@ -257,6 +259,18 @@ export default function Register() {
             placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            required
+          />
+        </div>
+        <div>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Username</label>
+          <input
+            type="text"
+            autoComplete="username"
+            placeholder="pianist_alex"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
             className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             required
           />

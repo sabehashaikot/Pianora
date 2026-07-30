@@ -8,6 +8,10 @@
         "user"
       ]
     },
+    "username": {
+      "type": "string",
+      "description": "Display name chosen by the user during registration"
+    },
     "grade": {
       "type": "integer",
       "minimum": 6,

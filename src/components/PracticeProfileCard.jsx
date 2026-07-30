@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { GraduationCap, Clock, Trophy, Calendar, Pencil, Check, Loader2 } from 'lucide-react';
+import { User as UserIcon, GraduationCap, Clock, Trophy, Calendar, Pencil, Check, Loader2 } from 'lucide-react';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-export default function PracticeProfileCard({ user }) {
+export default function PracticeProfileCard({ user, onUpdated }) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const [form, setForm] = useState({
+    username: '',
     grade: 6,
     years_playing: 1,
     skill_level: 'Beginner',
@@ -17,6 +19,7 @@ export default function PracticeProfileCard({ user }) {
   useEffect(() => {
     if (user) {
       setForm({
+        username: user.username || '',
         grade: user.grade || 6,
         years_playing: user.years_playing || 1,
         skill_level: user.skill_level || 'Beginner',
@@ -27,21 +30,25 @@ export default function PracticeProfileCard({ user }) {
 
   const save = async () => {
     setSaving(true);
+    setError('');
     try {
       await base44.auth.updateMe({
+        username: form.username,
         grade: Number(form.grade),
         years_playing: Number(form.years_playing),
         skill_level: form.skill_level,
         lesson_day: form.lesson_day,
       });
+      if (onUpdated) onUpdated({ ...user, ...form });
       setEditing(false);
-    } catch {
-      /* ignore */
+    } catch (e) {
+      setError(e?.message || 'Could not save. Please try again.');
     }
     setSaving(false);
   };
 
   const fields = [
+    { icon: UserIcon, label: 'Username', value: form.username || '—' },
     { icon: GraduationCap, label: 'Grade', value: `Grade ${form.grade}` },
     { icon: Clock, label: 'Years playing', value: `${form.years_playing} yr` },
     { icon: Trophy, label: 'Skill level', value: form.skill_level },
@@ -63,6 +70,8 @@ export default function PracticeProfileCard({ user }) {
         )}
       </div>
 
+      {error && <div className="mb-3 p-2.5 rounded-2xl bg-destructive/10 text-destructive text-xs">{error}</div>}
+
       {!editing ? (
         <div className="grid grid-cols-2 gap-3">
           {fields.map((f) => (
@@ -79,6 +88,16 @@ export default function PracticeProfileCard({ user }) {
         </div>
       ) : (
         <div className="space-y-3">
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Username</label>
+            <input
+              type="text"
+              value={form.username}
+              onChange={(e) => setForm({ ...form, username: e.target.value })}
+              placeholder="pianist_alex"
+              className="mt-1 w-full rounded-2xl border border-input bg-background px-3 py-2.5 text-sm"
+            />
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Grade</label>
