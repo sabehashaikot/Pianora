@@ -13,7 +13,7 @@ const navItems = [
 export default function Layout() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const firstName = (user?.full_name || 'there').split(' ')[0];
+  const firstName = (user?.username || user?.full_name || 'Student').split(' ')[0];
 
   return (
     <div className="min-h-screen bg-background">

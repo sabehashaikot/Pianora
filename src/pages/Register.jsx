@@ -60,7 +60,12 @@ export default function Register() {
     setLoading(true);
     try {
       const res = await base44.auth.verifyOtp({ email, otpCode: otp });
-      base44.auth.setToken(res.access_token);
+      const token = res?.access_token || res?.token;
+      if (!token) {
+        setError("Verification succeeded but no session token was returned. Please log in with your email and password.");
+        return;
+      }
+      base44.auth.setToken(token);
       setStep("profile");
     } catch (err) {
       setError(err.message || "Invalid verification code");

@@ -29,7 +29,7 @@ export default function Planner() {
 
   const today = todayDateStr();
   const [ty, tm, tdd] = today.split('-').map(Number);
-  const weekStart = addDays(today, -new Date(Date.UTC(ty, tm - 1, tdd)).getUTCDay());
+  const weekStart = addDays(today, -new Date(ty, tm - 1, tdd).getDay());
   const [selectedDay, setSelectedDay] = useState(today);
 
   const load = async () => {
