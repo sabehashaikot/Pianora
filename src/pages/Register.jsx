@@ -22,24 +22,30 @@ export default function Register() {
 
   const returnTo = safeReturnTo();
 
-  // If the user is already logged in (e.g. with another account), log them
-  // out first — a leftover session cookie makes verifyOtp look up the wrong
-  // user and fail with "User not found". The SDK stores tokens in HTTP-only
-  // cookies, so checking localStorage alone isn't enough.
+  // The SDK client is created at module-load time with whatever token is in
+  // localStorage (base44_access_token). If a previous login left a stale
+  // token there, verifyOtp sends it and the server looks up the WRONG user
+  // — causing "User not found" or "Invalid verification code" even when the
+  // code is correct. We must clear the token BEFORE the client is created,
+  // which means redirecting with ?clear_access_token=true (app-params.js
+  // strips the token at module load, before createClient runs).
   useEffect(() => {
     (async () => {
+      const buildUrl = () =>
+        "/register?clear_access_token=true" + (returnTo !== "/" ? "&returnTo=" + encodeURIComponent(returnTo) : "");
+      // If logged in as another user, log out to clear the server-side session,
+      // then redirect back with clear_access_token=true to strip localStorage.
       try {
         const isAuth = await base44.auth.isAuthenticated();
         if (isAuth) {
-          base44.auth.logout('/register');
+          base44.auth.logout(buildUrl());
           return;
         }
       } catch {}
-      // Fallback: clear any stale localStorage tokens too
+      // Not authenticated, but there might still be a stale localStorage token.
       const stale = window.localStorage.getItem("base44_access_token") || window.localStorage.getItem("token");
       if (stale) {
-        window.localStorage.removeItem("base44_access_token");
-        window.localStorage.removeItem("token");
+        window.location.replace(buildUrl());
       }
     })();
   }, []);
@@ -53,11 +59,13 @@ export default function Register() {
     }
     setLoading(true);
     try {
-      await base44.auth.register({ email, password });
-      // Store username in sessionStorage as a safety net against any page reload.
+      const cleanEmail = email.trim();
+      await base44.auth.register({ email: cleanEmail, password });
+      // Store username and password in sessionStorage as a safety net against
+      // any page reload between steps.
       try { sessionStorage.setItem('cadence_reg_username', username); } catch {}
-      // Always go through OTP verification — the SDK's loginViaEmailPassword
-      // triggers logout() (a page redirect) on 401, which destroys React state.
+      try { sessionStorage.setItem('cadence_reg_password', password); } catch {}
+      try { sessionStorage.setItem('cadence_reg_email', cleanEmail); } catch {}
       setStep("verify");
     } catch (err) {
       setError(err.message || "Registration failed");
@@ -69,17 +77,21 @@ export default function Register() {
   const handleVerify = async () => {
     setError("");
     setLoading(true);
+    const cleanEmail = email.trim();
+    const cleanOtp = otp.trim();
+    const regPassword = password || (() => { try { return sessionStorage.getItem('cadence_reg_password') || ''; } catch { return ''; } })();
     try {
       // Step 1: Verify the OTP code the user received.
-      await base44.auth.verifyOtp({ email, otpCode: otp });
+      await base44.auth.verifyOtp({ email: cleanEmail, otpCode: cleanOtp });
       // Step 2: Log in to establish the auth session (token is auto-stored by the SDK).
-      await base44.auth.loginViaEmailPassword(email, password);
+      const loginRes = await base44.auth.loginViaEmailPassword(cleanEmail, regPassword);
+      const token = loginRes?.access_token;
+      if (token) base44.auth.setToken(token);
       // Step 3: Proceed to profile setup.
       setStep("profile");
     } catch (err) {
       const msg = (err.message || "Invalid verification code").toLowerCase();
       if (msg.includes("user not found") || msg.includes("not found")) {
-        // Account no longer exists (e.g. deleted mid-registration) — send back to re-register
         setError("Your account could not be found. Please register again below.");
         setTimeout(() => { setStep("account"); setOtp(""); setError(""); }, 1800);
       } else {
@@ -92,7 +104,7 @@ export default function Register() {
 
   const handleResend = async () => {
     try {
-      await base44.auth.resendOtp(email);
+      await base44.auth.resendOtp(email.trim());
     } catch (err) {
       const msg = (err.message || "").toLowerCase();
       if (msg.includes("user not found") || msg.includes("not found")) {
@@ -127,6 +139,8 @@ export default function Register() {
         try { sessionStorage.setItem('cadence_profile_cache', JSON.stringify(freshMe)); } catch {}
       }
       try { sessionStorage.removeItem('cadence_reg_username'); } catch {}
+      try { sessionStorage.removeItem('cadence_reg_password'); } catch {}
+      try { sessionStorage.removeItem('cadence_reg_email'); } catch {}
       window.location.href = returnTo;
     } catch (err) {
       setError(err.message || "Could not save your profile");
