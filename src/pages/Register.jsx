@@ -43,19 +43,17 @@ export default function Register() {
     }
     const buildUrl = () =>
       "/register?clear_access_token=true" + (returnTo !== "/" ? "&returnTo=" + encodeURIComponent(returnTo) : "");
-    (async () => {
-      // If logged in as another user, log out to clear the server-side session
-      // (HTTP-only cookie), which also redirects to buildUrl().
-      try {
-        const isAuth = await base44.auth.isAuthenticated();
-        if (isAuth) {
-          base44.auth.logout(buildUrl());
-          return;
-        }
-      } catch {}
-      // Not authenticated — just redirect to strip the stale localStorage token.
-      window.location.replace(buildUrl());
-    })();
+    // ALWAYS log out to clear the HTTP-only session cookie — even if
+    // isAuthenticated() returns false (it may check localStorage, not the
+    // cookie). A stale cookie makes verifyOtp look up the wrong user.
+    try { base44.auth.logout(buildUrl()); } catch {}
+    // Also clear localStorage tokens directly (don't rely on app-params.js).
+    try {
+      window.localStorage.removeItem("base44_access_token");
+      window.localStorage.removeItem("token");
+    } catch {}
+    // Fallback: if logout() didn't redirect within 2s, force the redirect.
+    setTimeout(() => { try { window.location.replace(buildUrl()); } catch {} }, 2000);
   }, []);
 
   const handleAccount = async (e) => {
