@@ -43,15 +43,11 @@ export default function Register() {
     setLoading(true);
     try {
       await base44.auth.register({ email, password });
-      // If the platform allows login without verification, skip OTP entirely.
-      try {
-        await base44.auth.loginViaEmailPassword(email, password);
-        setStep("profile");
-        return;
-      } catch (loginErr) {
-        // Verification required — prompt for the code sent to their email.
-        setStep("verify");
-      }
+      // Store username in sessionStorage as a safety net against any page reload.
+      try { sessionStorage.setItem('cadence_reg_username', username); } catch {}
+      // Always go through OTP verification — the SDK's loginViaEmailPassword
+      // triggers logout() (a page redirect) on 401, which destroys React state.
+      setStep("verify");
     } catch (err) {
       setError(err.message || "Registration failed");
     } finally {
@@ -87,13 +83,18 @@ export default function Register() {
     setError("");
     setLoading(true);
     try {
+      // Read username from state, falling back to sessionStorage if state was lost.
+      const savedUsername = username || (() => {
+        try { return sessionStorage.getItem('cadence_reg_username') || ''; } catch { return ''; }
+      })();
       await base44.auth.updateMe({
-        username,
+        username: savedUsername,
         grade: Number(profile.grade),
         years_playing: Number(profile.years_playing),
         skill_level: profile.skill_level,
         lesson_day: profile.lesson_day,
       });
+      try { sessionStorage.removeItem('cadence_reg_username'); } catch {}
       window.location.href = returnTo;
     } catch (err) {
       setError(err.message || "Could not save your profile");

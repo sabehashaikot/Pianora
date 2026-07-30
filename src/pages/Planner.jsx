@@ -198,7 +198,7 @@ export default function Planner() {
       {/* This Week calendar */}
       <section className="space-y-3">
         <h2 className="font-display text-lg font-semibold text-primary">This Week</h2>
-        <WeekCalendar weekStart={weekStart} selected={selectedDay} onSelect={setSelectedDay} dayInfo={dayInfo} />
+        <WeekCalendar weekStart={weekStart} selected={selectedDay} onSelect={setSelectedDay} dayInfo={dayInfo} lessonDay={lessonDay} />
         <DayPlan
           date={selectedDay}
           items={dayItems}

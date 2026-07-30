@@ -39,7 +39,17 @@ export default function PracticeProfileCard({ user, onUpdated }) {
         skill_level: form.skill_level,
         lesson_day: form.lesson_day,
       });
-      if (onUpdated) onUpdated({ ...user, ...form });
+      // Re-fetch the user to ensure we have the latest persisted data.
+      const freshUser = await base44.auth.me().catch(() => null);
+      const updatedUser = freshUser || { ...user, ...form };
+      if (onUpdated) onUpdated(updatedUser);
+      setForm({
+        username: updatedUser.username || '',
+        grade: updatedUser.grade || 6,
+        years_playing: updatedUser.years_playing || 1,
+        skill_level: updatedUser.skill_level || 'Beginner',
+        lesson_day: updatedUser.lesson_day || 'Monday',
+      });
       setEditing(false);
     } catch (e) {
       setError(e?.message || 'Could not save. Please try again.');
