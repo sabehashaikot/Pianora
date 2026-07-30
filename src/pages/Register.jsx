@@ -68,7 +68,14 @@ export default function Register() {
       base44.auth.setToken(token);
       setStep("profile");
     } catch (err) {
-      setError(err.message || "Invalid verification code");
+      const msg = (err.message || "Invalid verification code").toLowerCase();
+      if (msg.includes("user not found") || msg.includes("not found")) {
+        // Account no longer exists (e.g. deleted mid-registration) — send back to re-register
+        setError("Your account could not be found. Please register again below.");
+        setTimeout(() => { setStep("account"); setOtp(""); setError(""); }, 1800);
+      } else {
+        setError(err.message || "Invalid verification code");
+      }
     } finally {
       setLoading(false);
     }
@@ -77,8 +84,12 @@ export default function Register() {
   const handleResend = async () => {
     try {
       await base44.auth.resendOtp(email);
-    } catch {
-      /* ignore */
+    } catch (err) {
+      const msg = (err.message || "").toLowerCase();
+      if (msg.includes("user not found") || msg.includes("not found")) {
+        setError("Your account could not be found. Please register again below.");
+        setTimeout(() => { setStep("account"); setOtp(""); setError(""); }, 1800);
+      }
     }
   };
 
