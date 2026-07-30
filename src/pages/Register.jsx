@@ -22,15 +22,26 @@ export default function Register() {
 
   const returnTo = safeReturnTo();
 
-  // Clear any stale token from a previous session before starting registration.
-  // A leftover Authorization header makes verify-otp look up the old user and
-  // fail with "User not found".
+  // If the user is already logged in (e.g. with another account), log them
+  // out first — a leftover session cookie makes verifyOtp look up the wrong
+  // user and fail with "User not found". The SDK stores tokens in HTTP-only
+  // cookies, so checking localStorage alone isn't enough.
   useEffect(() => {
-    const stale = window.localStorage.getItem("base44_access_token") || window.localStorage.getItem("token");
-    if (stale) {
-      const url = "/register?clear_access_token=true" + (returnTo !== "/" ? "&returnTo=" + encodeURIComponent(returnTo) : "");
-      window.location.replace(url);
-    }
+    (async () => {
+      try {
+        const isAuth = await base44.auth.isAuthenticated();
+        if (isAuth) {
+          base44.auth.logout('/register');
+          return;
+        }
+      } catch {}
+      // Fallback: clear any stale localStorage tokens too
+      const stale = window.localStorage.getItem("base44_access_token") || window.localStorage.getItem("token");
+      if (stale) {
+        window.localStorage.removeItem("base44_access_token");
+        window.localStorage.removeItem("token");
+      }
+    })();
   }, []);
 
   const handleAccount = async (e) => {
