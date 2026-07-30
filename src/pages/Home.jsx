@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { Flame, Mic, ChevronRight, CalendarHeart, Music2, Clock, TrendingUp, ArrowRight, Plus } from 'lucide-react';
+import { Flame, Mic, ChevronRight, CalendarHeart, Music2, Clock, TrendingUp, ArrowRight } from 'lucide-react';
 import {
   todayDateStr, formatMinutes, formatDate, calculateStreak, priorityStyle, statusStyle, statusLabels,
 } from '@/lib/practiceUtils';
@@ -49,17 +49,27 @@ export default function Home() {
 
   const isEmpty = pieces.length === 0 && tasks.length === 0 && reflections.length === 0 && recordings.length === 0 && goals.length === 0;
 
-  if (isEmpty) {
-    return <WelcomeState name={user?.username || user?.full_name} navigate={navigate} />;
-  }
-
   return (
     <div className="space-y-6 pt-2 animate-in">
       <section>
-        <p className="text-sm text-muted-foreground">{greeting()}</p>
-        <h1 className="font-display text-[28px] font-semibold leading-tight">
-          Ready to make <span className="gradient-text">music</span>?
-        </h1>
+        {isEmpty ? (
+          <>
+            <p className="text-sm text-muted-foreground">{formatDate(todayDateStr(), { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+            <h1 className="font-display text-[28px] font-semibold leading-tight">
+              Welcome to <span className="gradient-text">Cadence</span>!
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              {(user?.username || user?.full_name) ? `${(user?.username || user?.full_name).split(' ')[0]}, your` : 'Your'} practice companion is ready. Add your first piece in the Planner to get started.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">{greeting()}</p>
+            <h1 className="font-display text-[28px] font-semibold leading-tight">
+              Ready to make <span className="gradient-text">music</span>?
+            </h1>
+          </>
+        )}
       </section>
 
       {/* Streak + quick stats */}
@@ -69,34 +79,36 @@ export default function Home() {
         <StatTile icon={Mic} value={`${recordings.length}`} label="recordings" tone="muted" />
       </section>
 
-      {/* Quick record */}
-      <button
-        onClick={() => navigate('/recording')}
-        className="w-full card p-4 flex items-center gap-4 active:scale-[0.98] transition text-left"
-      >
-        <span className="grid place-items-center w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-[hsl(320,40%,45%)] text-white shadow-lg shadow-primary/30">
-          <Mic className="w-6 h-6" />
-        </span>
-        <div className="flex-1">
-          <p className="font-semibold text-sm">Quick record</p>
-          <p className="text-xs text-muted-foreground">Capture a take and get instant feedback</p>
-        </div>
-        <ChevronRight className="w-5 h-5 text-muted-foreground" />
-      </button>
+      {/* Quick record — only once the user has pieces to play */}
+      {!isEmpty && (
+        <button
+          onClick={() => navigate('/recording')}
+          className="w-full card p-4 flex items-center gap-4 active:scale-[0.98] transition text-left"
+        >
+          <span className="grid place-items-center w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-[hsl(320,40%,45%)] text-white shadow-lg shadow-primary/30">
+            <Mic className="w-6 h-6" />
+          </span>
+          <div className="flex-1">
+            <p className="font-semibold text-sm">Quick record</p>
+            <p className="text-xs text-muted-foreground">Capture a take and get instant feedback</p>
+          </div>
+          <ChevronRight className="w-5 h-5 text-muted-foreground" />
+        </button>
+      )}
 
       {/* Today's plan */}
       <section>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="font-display text-xl font-semibold">Today's goals</h2>
+          <h2 className="font-display text-xl font-semibold">Today's Practice</h2>
           <Link to="/practice" className="text-xs font-semibold text-primary flex items-center gap-0.5">
-            Start session <ArrowRight className="w-3 h-3" />
+            Start <ArrowRight className="w-3 h-3" />
           </Link>
         </div>
         {todayTasks.length === 0 ? (
           <div className="card p-6 text-center">
             <Music2 className="w-8 h-8 mx-auto text-muted-foreground/40" />
             <p className="text-sm text-muted-foreground mt-2">
-              {doneCount > 0 ? "Nice — you've finished everything for today! 🎉" : 'No tasks scheduled. Plan something in the Planner.'}
+              {doneCount > 0 ? "Nice — you've finished everything for today! 🎉" : isEmpty ? 'No tasks scheduled for today. Enjoy a free practice day! 🎵' : 'No tasks scheduled. Plan something in the Planner.'}
             </p>
           </div>
         ) : (
@@ -111,8 +123,8 @@ export default function Home() {
       {/* Current pieces */}
       <section>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="font-display text-xl font-semibold">Current pieces</h2>
-          <Link to="/planner" className="text-xs font-semibold text-primary">All</Link>
+          <h2 className="font-display text-xl font-semibold">Current Pieces</h2>
+          <Link to="/planner" className="text-xs font-semibold text-primary">All →</Link>
         </div>
         <div className="space-y-2.5">
           {(pieces || []).slice(0, 3).map((p) => (
@@ -128,9 +140,10 @@ export default function Home() {
             </Link>
           ))}
           {pieces.length === 0 && (
-            <Link to="/planner" className="card p-5 text-center block">
-              <p className="text-sm text-muted-foreground">Add your first piece →</p>
-            </Link>
+            <div className="card p-6 text-center">
+              <Music2 className="w-8 h-8 mx-auto text-muted-foreground/40" />
+              <p className="text-sm text-muted-foreground mt-2">No pieces yet. Add your first piece in the Planner →</p>
+            </div>
           )}
         </div>
       </section>
@@ -138,7 +151,7 @@ export default function Home() {
       {/* Upcoming */}
       {nextGoal && (
         <section>
-          <h2 className="font-display text-xl font-semibold mb-3">Coming up</h2>
+          <h2 className="font-display text-xl font-semibold mb-3">Upcoming Events</h2>
           <div className="card p-4 flex items-center gap-3 bg-gradient-to-br from-accent/10 to-transparent">
             <span className="grid place-items-center w-12 h-12 rounded-2xl bg-accent/20 text-accent-foreground">
               <CalendarHeart className="w-6 h-6 text-accent" />
@@ -190,32 +203,6 @@ function greeting() {
   if (h < 12) return 'Good morning';
   if (h < 18) return 'Good afternoon';
   return 'Good evening';
-}
-
-function WelcomeState({ name, navigate }) {
-  return (
-    <div className="space-y-6 pt-6 animate-in text-center">
-      <div className="grid place-items-center w-20 h-20 rounded-3xl bg-gradient-to-br from-primary to-[hsl(320,40%,45%)] text-white shadow-lg shadow-primary/30 mx-auto">
-        <Music2 className="w-10 h-10" />
-      </div>
-      <div>
-        <h1 className="font-display text-3xl font-semibold leading-tight">
-          Welcome to <span className="gradient-text">Cadence</span>!
-        </h1>
-        <p className="text-sm text-muted-foreground mt-2 max-w-sm mx-auto">
-          {name ? `${name.split(' ')[0]}, your` : 'Your'} practice companion is ready. Add your first piece to start building your weekly plan.
-        </p>
-      </div>
-      <div className="space-y-3 max-w-sm mx-auto">
-        <button onClick={() => navigate('/planner?addPiece=true')} className="btn-primary w-full">
-          <Plus className="w-4 h-4" /> Add your first piece
-        </button>
-        <button onClick={() => navigate('/recording')} className="btn-ghost w-full">
-          <Mic className="w-4 h-4" /> Record a take
-        </button>
-      </div>
-    </div>
-  );
 }
 
 function LoadingScreen() {
