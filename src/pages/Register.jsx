@@ -48,16 +48,13 @@ export default function Register() {
     try {
       const cleanEmail = email.trim();
       await base44.auth.register({ email: cleanEmail, password });
-      // Store username and password in sessionStorage as a safety net against
-      // any page reload between steps.
+      // Store username in sessionStorage as a safety net against any page
+      // reload between steps. register() establishes the session directly;
+      // we skip loginViaEmailPassword() since the server blocks login for
+      // unverified accounts (verification step temporarily removed).
       try { sessionStorage.setItem('cadence_reg_username', username); } catch {}
       try { sessionStorage.setItem('cadence_reg_password', password); } catch {}
       try { sessionStorage.setItem('cadence_reg_email', cleanEmail); } catch {}
-      // Log in immediately to establish the auth session (verification step
-      // temporarily removed).
-      const loginRes = await base44.auth.loginViaEmailPassword(cleanEmail, password);
-      const token = loginRes?.access_token;
-      if (token) base44.auth.setToken(token);
       setStep("profile");
     } catch (err) {
       setError(err.message || "Registration failed");
