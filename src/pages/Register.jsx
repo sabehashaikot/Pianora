@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Loader2, ArrowRight } from "lucide-react";
@@ -19,8 +19,26 @@ export default function Register() {
   const [step, setStep] = useState("account"); // account | verify | profile
   const [otp, setOtp] = useState("");
   const [profile, setProfile] = useState({ grade: 6, years_playing: 1, skill_level: "Beginner", lesson_day: "Monday" });
+  // On first visit we redirect to ?clear_access_token=true so app-params.js
+  // strips any stale token from localStorage at module load. Without this,
+  // the SDK client keeps the old token and verifyOtp() looks up the wrong
+  // (deleted) user → "account not found" even though register() just ran.
+  const [sessionReady, setSessionReady] = useState(
+    () => { try { return new URLSearchParams(window.location.search).get("clear_access_token") === "true"; } catch { return false; } }
+  );
 
   const returnTo = safeReturnTo();
+
+  useEffect(() => {
+    if (sessionReady) return;
+    const params = new URLSearchParams(window.location.search);
+    params.set("clear_access_token", "true");
+    const cleanUrl = `/register?${params.toString()}`;
+    // logout() clears the HTTP-only session cookie AND redirects to cleanUrl.
+    try { base44.auth.logout(cleanUrl); } catch {}
+    // Fallback in case logout() doesn't redirect quickly enough.
+    setTimeout(() => { try { window.location.replace(cleanUrl); } catch {} }, 1500);
+  }, [sessionReady]);
 
   const handleAccount = async (e) => {
     e.preventDefault();
@@ -129,6 +147,14 @@ export default function Register() {
       setLoading(false);
     }
   };
+
+  if (!sessionReady) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   if (step === "verify") {
     return (
