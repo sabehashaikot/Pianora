@@ -5,8 +5,6 @@ import { Loader2, ArrowRight } from "lucide-react";
 import AuthShell from "@/components/AuthShell";
 import GoogleIcon from "@/components/GoogleIcon";
 import { safeReturnTo } from "@/lib/authReturnTo";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
-
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 export default function Register() {
@@ -16,8 +14,7 @@ export default function Register() {
   const [username, setUsername] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [step, setStep] = useState("account"); // account | verify | profile
-  const [otp, setOtp] = useState("");
+  const [step, setStep] = useState("account"); // account | profile
   const [profile, setProfile] = useState({ grade: 6, years_playing: 1, skill_level: "Beginner", lesson_day: "Monday" });
   // On first visit we redirect to ?clear_access_token=true so app-params.js
   // strips any stale token from localStorage at module load. Without this,
@@ -56,60 +53,16 @@ export default function Register() {
       try { sessionStorage.setItem('cadence_reg_username', username); } catch {}
       try { sessionStorage.setItem('cadence_reg_password', password); } catch {}
       try { sessionStorage.setItem('cadence_reg_email', cleanEmail); } catch {}
-      setStep("verify");
+      // Log in immediately to establish the auth session (verification step
+      // temporarily removed).
+      const loginRes = await base44.auth.loginViaEmailPassword(cleanEmail, password);
+      const token = loginRes?.access_token;
+      if (token) base44.auth.setToken(token);
+      setStep("profile");
     } catch (err) {
       setError(err.message || "Registration failed");
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleVerify = async () => {
-    setError("");
-    setLoading(true);
-    const cleanEmail = email.trim();
-    const cleanOtp = otp.trim();
-    const regPassword = password || (() => { try { return sessionStorage.getItem('cadence_reg_password') || ''; } catch { return ''; } })();
-    try {
-      // Step 1: Verify the OTP code the user received.
-      await base44.auth.verifyOtp({ email: cleanEmail, otpCode: cleanOtp });
-    } catch (err) {
-      const msg = (err.message || "Invalid verification code").toLowerCase();
-      if (msg.includes("user not found") || msg.includes("not found")) {
-        setError("Your account could not be found. Please register again below.");
-        setTimeout(() => { setStep("account"); setOtp(""); setError(""); }, 1800);
-      } else {
-        setError(err.message || "Invalid verification code");
-      }
-      setLoading(false);
-      return;
-    }
-    // Step 2: Log in to establish the auth session (token is auto-stored by the SDK).
-    try {
-      const loginRes = await base44.auth.loginViaEmailPassword(cleanEmail, regPassword);
-      const token = loginRes?.access_token;
-      if (token) base44.auth.setToken(token);
-    } catch (err) {
-      // verifyOtp succeeded but login failed — the account IS verified, so the
-      // issue is likely credentials or a transient error. Show a specific message.
-      setError("Email verified, but could not sign in: " + (err.message || "Unknown error"));
-      setLoading(false);
-      return;
-    }
-    // Step 3: Proceed to profile setup.
-    setStep("profile");
-    setLoading(false);
-  };
-
-  const handleResend = async () => {
-    try {
-      await base44.auth.resendOtp(email.trim());
-    } catch (err) {
-      const msg = (err.message || "").toLowerCase();
-      if (msg.includes("user not found") || msg.includes("not found")) {
-        setError("Your account could not be found. Please register again below.");
-        setTimeout(() => { setStep("account"); setOtp(""); setError(""); }, 1800);
-      }
     }
   };
 
@@ -153,45 +106,6 @@ export default function Register() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
       </div>
-    );
-  }
-
-  if (step === "verify") {
-    return (
-      <AuthShell>
-        <h1 className="font-display text-2xl font-semibold">Verify your email</h1>
-        <p className="text-sm text-muted-foreground mt-1 mb-6">
-          We sent a code to <span className="font-semibold text-foreground">{email}</span>. Enter it below.
-        </p>
-
-        {error && <div className="mb-4 p-3 rounded-2xl bg-destructive/10 text-destructive text-sm">{error}</div>}
-
-        <div className="flex justify-center mb-6">
-          <InputOTP maxLength={6} value={otp} onChange={(v) => setOtp(v)}>
-            <InputOTPGroup>
-              <InputOTPSlot index={0} />
-              <InputOTPSlot index={1} />
-              <InputOTPSlot index={2} />
-              <InputOTPSlot index={3} />
-              <InputOTPSlot index={4} />
-              <InputOTPSlot index={5} />
-            </InputOTPGroup>
-          </InputOTP>
-        </div>
-
-        <button onClick={handleVerify} disabled={loading || otp.length < 6} className="btn-primary w-full h-12">
-          {loading ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" /> Verifying…
-            </>
-          ) : (
-            "Verify"
-          )}
-        </button>
-        <button onClick={handleResend} className="w-full mt-3 text-sm text-primary font-semibold hover:underline">
-          Resend code
-        </button>
-      </AuthShell>
     );
   }
 
