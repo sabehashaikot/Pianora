@@ -39,6 +39,12 @@ const getAppParams = () => {
 		storage.removeItem('base44_access_token');
 		storage.removeItem('token');
 	}
+	// Always clear the clear_access_token flag so it doesn't persist in
+	// localStorage and strip the token on future page loads (e.g. after
+	// login). Without this, the stale "true" value from registration would
+	// delete the login token before the SDK client is created, causing the
+	// profile to load blank.
+	storage.removeItem('base44_clear_access_token');
 	return {
 		appId: getAppParamValue("app_id", { defaultValue: import.meta.env.VITE_BASE44_APP_ID }),
 		token: getAppParamValue("access_token", { removeFromUrl: true }),
