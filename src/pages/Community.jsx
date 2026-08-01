@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import {
-  Heart, MapPin, Calendar, Plus, X, Download, HandHeart, Users, GraduationCap, Music2, CheckCircle2, Circle, Lightbulb,
+  Plus, X, Download, HandHeart, Music2, CheckCircle2, Circle, Lightbulb,
 } from 'lucide-react';
 import { formatDate } from '@/lib/practiceUtils';
 
-const EVENT_ICONS = {
-  senior_center: HandHeart,
-  community_event: Users,
-  school_concert: GraduationCap,
-  volunteer: Heart,
-  fundraiser: Music2,
-};
+const OPPORTUNITY_TIPS = [
+  { icon: '🎹', text: 'Ask your piano teacher or music studio about local performances.' },
+  { icon: '📚', text: 'Contact your local library to see if they host community concerts.' },
+  { icon: '❤️', text: 'Reach out to hospitals or senior living communities that welcome volunteer musicians.' },
+  { icon: '🏛️', text: "Check your city's parks and recreation department for community events." },
+  { icon: '🎭', text: 'Look for local arts organizations, music festivals, and cultural events.' },
+  { icon: '⛪', text: 'Ask community centers or places of worship if they host musical performances.' },
+];
 
 const FUNDRAISER_CHECKLIST = [
   'Set a fundraising goal & choose a beneficiary',
@@ -34,17 +35,12 @@ const FUNDRAISER_TIPS = [
 
 export default function Community() {
   const [tab, setTab] = useState('opportunities');
-  const [events, setEvents] = useState([]);
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAddLog, setShowAddLog] = useState(false);
 
   const load = async () => {
-    const [e, l] = await Promise.all([
-      base44.entities.CommunityEvent.list('date', 100),
-      base44.entities.VolunteerLog.list('-performance_date', 100),
-    ]);
-    setEvents(e || []);
+    const l = await base44.entities.VolunteerLog.list('-performance_date', 100);
     setLogs(l || []);
     setLoading(false);
   };
@@ -77,41 +73,31 @@ export default function Community() {
       </div>
 
       {tab === 'opportunities' && (
-        <div className="space-y-3">
-          {loading && <p className="text-center text-sm text-muted-foreground py-8">Loading…</p>}
-          {events.map((e) => {
-            const Icon = EVENT_ICONS[e.event_type] || Music2;
-            return (
-              <div key={e.id} className="card overflow-hidden">
-                {e.image_url && (
-                  <div className="h-32 bg-secondary">
-                    <img src={e.image_url} alt="" className="w-full h-full object-cover" />
-                  </div>
-                )}
-                <div className="p-4">
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span className="grid place-items-center w-8 h-8 rounded-lg bg-primary/10 text-primary">
-                      <Icon className="w-4 h-4" />
-                    </span>
-                    <span className="pill bg-secondary text-secondary-foreground capitalize">{e.event_type.replace('_', ' ')}</span>
-                  </div>
-                  <h3 className="font-semibold text-sm">{e.title}</h3>
-                  {e.organization && <p className="text-xs text-muted-foreground">{e.organization}</p>}
-                  <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-muted-foreground">
-                    {e.date && <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {formatDate(e.date)}</span>}
-                    {e.location && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {e.location}</span>}
-                  </div>
-                  {e.description && <p className="text-sm text-foreground/80 mt-2">{e.description}</p>}
-                </div>
-              </div>
-            );
-          })}
-          {!loading && events.length === 0 && (
-            <div className="card p-8 text-center">
-              <Heart className="w-8 h-8 mx-auto text-muted-foreground/40" />
-              <p className="text-sm text-muted-foreground mt-2">No opportunities listed yet. Check back soon!</p>
+        <div className="space-y-4">
+          <div className="card p-5 bg-gradient-to-br from-primary/10 to-transparent">
+            <div className="flex items-center gap-2 mb-1.5">
+              <Music2 className="w-6 h-6 text-primary" />
+              <h2 className="font-display text-lg font-semibold">How to Find Performance Opportunities</h2>
             </div>
-          )}
+            <p className="text-sm text-muted-foreground">
+              Looking for places to perform or volunteer? Every community is different, so here are some great places to start your search.
+            </p>
+          </div>
+
+          <div className="space-y-2.5">
+            {OPPORTUNITY_TIPS.map((tip, i) => (
+              <div key={i} className="card p-4 flex items-start gap-3">
+                <span className="text-xl leading-none mt-0.5">{tip.icon}</span>
+                <p className="text-sm text-foreground/90">{tip.text}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="card p-4 bg-secondary/60">
+            <p className="text-sm text-muted-foreground text-center">
+              These are great starting points to help you discover performance opportunities near you.
+            </p>
+          </div>
         </div>
       )}
 
