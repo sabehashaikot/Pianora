@@ -1,6 +1,8 @@
 export function dateStr(d = new Date()) {
-  const tz = (d.getTimezoneOffset() || 0) * 60000;
-  return new Date(d.getTime() - tz).toISOString().split('T')[0];
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
 export function todayDateStr() {
@@ -45,7 +47,11 @@ export function calculateStreak(dates) {
 
 export function formatDate(iso, opts) {
   if (!iso) return '';
-  return new Date(iso).toLocaleDateString('en-US', opts || { month: 'short', day: 'numeric' });
+  // Date-only strings ("2026-07-31") parse as UTC midnight, which shifts back
+  // a day in west-of-UTC timezones. Append local midnight so the displayed
+  // date matches the calendar date the string represents.
+  const d = iso.length === 10 ? new Date(iso + 'T00:00:00') : new Date(iso);
+  return d.toLocaleDateString('en-US', opts || { month: 'short', day: 'numeric' });
 }
 
 export function relativeDay(iso) {
