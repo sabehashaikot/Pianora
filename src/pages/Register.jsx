@@ -14,7 +14,8 @@ export default function Register() {
   const [username, setUsername] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [step, setStep] = useState("account"); // account | profile
+  const [step, setStep] = useState("account"); // account | verify | profile
+  const [otpCode, setOtpCode] = useState("");
   const [profile, setProfile] = useState({ grade: 6, years_playing: 1, skill_level: "Beginner", lesson_day: "Monday" });
   // On first visit we redirect to ?clear_access_token=true so app-params.js
   // strips any stale token from localStorage at module load. This prevents
@@ -47,16 +48,51 @@ export default function Register() {
     try {
       const cleanEmail = email.trim();
       await base44.auth.register({ email: cleanEmail, password });
-      // Store username in sessionStorage as a safety net against any page
-      // reload between steps. register() establishes the session directly;
-      // we skip loginViaEmailPassword() since the server blocks login for
-      // unverified accounts (verification step temporarily removed).
+      // register() creates the account but does NOT establish a session —
+      // the account is unverified. Store credentials so we can re-verify
+      // after the user enters the OTP code the platform just emailed.
       try { sessionStorage.setItem('cadence_reg_username', username); } catch {}
       try { sessionStorage.setItem('cadence_reg_password', password); } catch {}
       try { sessionStorage.setItem('cadence_reg_email', cleanEmail); } catch {}
-      setStep("profile");
+      setStep("verify");
     } catch (err) {
       setError(err.message || "Registration failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerify = async (e) => {
+    e.preventDefault();
+    setError("");
+    if (!otpCode.trim()) {
+      setError("Enter the code from your email");
+      return;
+    }
+    setLoading(true);
+    try {
+      const cleanEmail = (email || (() => { try { return sessionStorage.getItem('cadence_reg_email') || ''; } catch { return ''; } })()).trim();
+      const res = await base44.auth.verifyOtp({ email: cleanEmail, otpCode: otpCode.trim() });
+      if (res?.access_token) {
+        await base44.auth.setToken(res.access_token);
+      }
+      setStep("profile");
+    } catch (err) {
+      setError(err.message || "Verification failed. Check the code and try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      const cleanEmail = (email || (() => { try { return sessionStorage.getItem('cadence_reg_email') || ''; } catch { return ''; } })()).trim();
+      await base44.auth.resendOtp(cleanEmail);
+      setOtpCode("");
+    } catch (err) {
+      setError(err.message || "Could not resend the code");
     } finally {
       setLoading(false);
     }
@@ -102,6 +138,52 @@ export default function Register() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
       </div>
+    );
+  }
+
+  if (step === "verify") {
+    return (
+      <AuthShell>
+        <h1 className="font-display text-2xl font-semibold">Verify your email</h1>
+        <p className="text-sm text-muted-foreground mt-1 mb-6">
+          We sent a 6-digit code to your email. Enter it below to continue.
+        </p>
+
+        {error && <div className="mb-4 p-3 rounded-2xl bg-destructive/10 text-destructive text-sm">{error}</div>}
+
+        <form onSubmit={handleVerify} className="space-y-5">
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Verification code</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+              placeholder="123456"
+              value={otpCode}
+              onChange={(e) => setOtpCode(e.target.value)}
+              className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-center text-lg tracking-[0.4em] font-mono focus:outline-none focus:ring-2 focus:ring-ring"
+              required
+            />
+          </div>
+          <button type="submit" disabled={loading} className="btn-primary w-full h-12">
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" /> Verifying…
+              </>
+            ) : (
+              "Verify & continue"
+            )}
+          </button>
+        </form>
+        <button
+          onClick={handleResend}
+          disabled={loading}
+          className="w-full mt-3 text-xs font-semibold text-muted-foreground hover:text-foreground transition"
+        >
+          Didn't get a code? Resend
+        </button>
+      </AuthShell>
     );
   }
 
