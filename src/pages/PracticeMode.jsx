@@ -1,20 +1,24 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { Check, Clock, Mic, StickyNote, ChevronLeft, Play, Pause, RotateCcw, Flag } from 'lucide-react';
+import { Check, Clock, Mic, StickyNote, ChevronLeft, Play, Pause, RotateCcw, Flag, Piano } from 'lucide-react';
 import { todayDateStr, priorityStyle, formatDuration } from '@/lib/practiceUtils';
 import ReflectionForm from '@/components/ReflectionForm';
 
 export default function PracticeMode() {
   const [loading, setLoading] = useState(true);
   const [tasks, setTasks] = useState([]);
+  const [pieces, setPieces] = useState([]);
   const [activeId, setActiveId] = useState(null);
   const navigate = useNavigate();
 
   const load = async () => {
-    const today = todayDateStr();
-    const t = await base44.entities.PracticeTask.filter({ assigned_date: today }, '-priority');
-    setTasks(t || []);
+    const [today, p] = await Promise.all([
+      base44.entities.PracticeTask.filter({ assigned_date: todayDateStr() }, '-priority'),
+      base44.entities.Piece.list(),
+    ]);
+    setTasks(today || []);
+    setPieces(p || []);
     setLoading(false);
   };
 
@@ -33,6 +37,39 @@ export default function PracticeMode() {
   const remaining = tasks.filter((t) => !t.completed);
   const done = tasks.filter((t) => t.completed);
   const totalMin = tasks.reduce((s, t) => s + (t.estimated_minutes || 0), 0);
+
+  const hasPlan = pieces.length > 0 || tasks.length > 0;
+
+  if (!hasPlan) {
+    return (
+      <div className="space-y-5 pt-2 animate-in">
+        <div>
+          <h1 className="font-display text-2xl font-semibold">Practice Mode</h1>
+        </div>
+        <div className="card p-7 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-primary/10 grid place-items-center mx-auto mb-4">
+            <Piano className="w-7 h-7 text-primary" />
+          </div>
+          <h2 className="font-display text-xl font-semibold">Ready to start practicing?</h2>
+          <p className="text-sm text-muted-foreground mt-2 max-w-sm mx-auto">
+            Practice Mode helps you complete your daily practice plan one task at a time, with a built-in timer and space to reflect after each session.
+          </p>
+          <div className="text-left mt-5 max-w-sm mx-auto">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">To get started:</p>
+            <ol className="space-y-2 text-sm text-foreground/90">
+              <li className="flex gap-2"><span className="font-semibold text-primary">1.</span> Go to the <span className="font-semibold">Planner</span>.</li>
+              <li className="flex gap-2"><span className="font-semibold text-primary">2.</span> Add your first piano piece and lesson notes.</li>
+              <li className="flex gap-2"><span className="font-semibold text-primary">3.</span> Generate your weekly practice plan.</li>
+              <li className="flex gap-2"><span className="font-semibold text-primary">4.</span> Return here to begin today's practice session.</li>
+            </ol>
+          </div>
+          <button onClick={() => navigate('/planner')} className="btn-primary mt-6 w-full max-w-xs mx-auto">
+            Go to Planner <ChevronLeft className="w-4 h-4 rotate-180" />
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5 pt-2 animate-in">
