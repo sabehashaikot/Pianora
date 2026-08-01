@@ -17,9 +17,8 @@ export default function Register() {
   const [step, setStep] = useState("account"); // account | profile
   const [profile, setProfile] = useState({ grade: 6, years_playing: 1, skill_level: "Beginner", lesson_day: "Monday" });
   // On first visit we redirect to ?clear_access_token=true so app-params.js
-  // strips any stale token from localStorage at module load. Without this,
-  // the SDK client keeps the old token and verifyOtp() looks up the wrong
-  // (deleted) user → "account not found" even though register() just ran.
+  // strips any stale token from localStorage at module load. This prevents
+  // the SDK client from using a previous user's token during registration.
   const [sessionReady, setSessionReady] = useState(
     () => { try { return new URLSearchParams(window.location.search).get("clear_access_token") === "true"; } catch { return false; } }
   );
