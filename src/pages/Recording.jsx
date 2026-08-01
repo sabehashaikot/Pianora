@@ -39,7 +39,8 @@ export default function Recording() {
 
 ${prev ? `Their previous recording scored ${prev.overall_score}/100 overall. Help them see growth.` : 'This appears to be their first recording of this piece.'}
 
-Generate realistic, encouraging performance feedback. Scores should be plausible for a student at this level (roughly 55-92 range, varying by metric). Be specific, warm, and educational — never harsh. Reference concrete practice strategies (slow practice, metronome work, hands separate, etc.) where relevant. Keep feedback to 2-3 short sentences.`,
+Listen carefully to the attached recording. Generate realistic, encouraging performance feedback based on what you hear. Scores should be plausible for a student at this level (roughly 55-92 range, varying by metric). Be specific, warm, and educational — never harsh. Reference concrete practice strategies (slow practice, metronome work, hands separate, etc.) where relevant. Keep feedback to 2-3 short sentences.`,
+        file_urls: [file_url],
         response_json_schema: {
           type: 'object',
           properties: {
@@ -62,13 +63,20 @@ Generate realistic, encouraging performance feedback. Scores should be plausible
         recorded_date: new Date().toISOString(),
         duration_seconds: duration,
         audio_url: file_url,
-        ...res,
+        rhythm_consistency: Number(res.rhythm_consistency) || 0,
+        timing_accuracy: Number(res.timing_accuracy) || 0,
+        note_accuracy: Number(res.note_accuracy) || 0,
+        tempo_stability: Number(res.tempo_stability) || 0,
+        overall_score: Number(res.overall_score) || 0,
+        feedback: res.feedback || '',
+        improvement_note: res.improvement_note || '',
       };
       await base44.entities.Recording.create(rec);
       setResult({ ...rec });
       setSaved(true);
     } catch (e) {
-      alert('Analysis could not complete. Please try again.');
+      console.error('Recording analysis failed:', e);
+      alert(e?.message ? `Analysis could not complete: ${e.message}` : 'Analysis could not complete. Please try again.');
     }
     setAnalyzing(false);
   };
