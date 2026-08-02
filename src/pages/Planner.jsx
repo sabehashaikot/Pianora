@@ -22,6 +22,8 @@ export default function Planner() {
   const [goals, setGoals] = useState([]);
   const [events, setEvents] = useState([]);
   const [lessonDay, setLessonDay] = useState(null);
+  const [practiceDays, setPracticeDays] = useState([]);
+  const [dailyMinutes, setDailyMinutes] = useState('');
   const [expanded, setExpanded] = useState(null);
   const [showAddPiece, setShowAddPiece] = useState(false);
   const [addingSectionFor, setAddingSectionFor] = useState(null);
@@ -50,6 +52,8 @@ export default function Planner() {
     setEvents(e || []);
     const me = mergeWithCachedProfile(await base44.auth.me().catch(() => null));
     if (me?.lesson_day) setLessonDay(me.lesson_day);
+    if (Array.isArray(me?.practice_days)) setPracticeDays(me.practice_days);
+    if (me?.daily_practice_minutes) setDailyMinutes(me.daily_practice_minutes);
     setLoading(false);
   };
 
@@ -59,7 +63,7 @@ export default function Planner() {
   const recommendations = buildRecommendations(pieces, sections);
 
   // Smart week plan: seeds every day from lesson notes + lesson day, adapts to practice
-  const weekPlan = buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay);
+  const weekPlan = buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes);
 
   const dayInfo = {};
   for (let i = 0; i < 7; i++) {

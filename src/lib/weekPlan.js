@@ -44,12 +44,22 @@ function buildPool(pieces, sections) {
   return pool;
 }
 
+const SLOTS_BY_MINUTES = {
+  '15 minutes': 1,
+  '30 minutes': 2,
+  '45 minutes': 3,
+  '60 minutes': 4,
+  '90+ minutes': 5,
+};
+
 // Returns { [isoDate]: { items: [...], isLesson: boolean } }
-export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay) {
+export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes) {
   const today = todayDateStr();
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const weekSet = new Set(days);
   const pool = buildPool(pieces, sections);
+  const practiceSet = Array.isArray(practiceDays) && practiceDays.length ? new Set(practiceDays) : null;
+  const baseSlots = SLOTS_BY_MINUTES[dailyMinutes] || 3;
 
   // Count what's already been practiced this week per item (completed tasks + reflections)
   const practiced = {};
@@ -84,7 +94,8 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
         ordered.sort((a, b) => (practiced[a.key] || 0) - (practiced[b.key] || 0) || b.weight - a.weight);
       }
     }
-    const slots = isLesson ? 0 : 3;
+    const isPracticeDay = !practiceSet || practiceSet.has(wdName);
+    const slots = isLesson ? 0 : (isPracticeDay ? baseSlots : 0);
     const items = [];
     for (let k = 0; k < ordered.length && items.length < slots; k++) {
       const it = ordered[(cursor + k) % ordered.length];

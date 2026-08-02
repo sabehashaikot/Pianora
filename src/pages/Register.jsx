@@ -7,6 +7,18 @@ import GoogleIcon from "@/components/GoogleIcon";
 import { safeReturnTo } from "@/lib/authReturnTo";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
+const YEARS_OPTIONS = ["Less than 1 year", "1–2 years", "3–5 years", "6–8 years", "9+ years"];
+const DAILY_PRACTICE_OPTIONS = ["15 minutes", "30 minutes", "45 minutes", "60 minutes", "90+ minutes"];
+const PRIMARY_GOAL_OPTIONS = [
+  "Prepare for a Competition",
+  "Prepare for a Recital",
+  "Prepare for a Piano Exam",
+  "Improve Technique",
+  "Build a Consistent Practice Habit",
+  "Learn Piano for Fun",
+];
+const UPCOMING_EVENT_OPTIONS = ["None", "Competition", "Recital", "Piano Exam", "Performance"];
+
 export default function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -16,7 +28,19 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState("account"); // account | verify | profile
   const [otpCode, setOtpCode] = useState("");
-  const [profile, setProfile] = useState({ grade: 6, years_playing: 1, skill_level: "Beginner", lesson_day: "Monday" });
+  const [profile, setProfile] = useState({
+    grade: 6,
+    skill_level: "Beginner",
+    years_playing: "1–2 years",
+    takes_lessons: true,
+    lesson_day: "Monday",
+    daily_practice_minutes: "30 minutes",
+    practice_days: ["Monday", "Wednesday", "Friday"],
+    primary_goal: "",
+    upcoming_event_type: "None",
+    upcoming_event_date: "",
+  });
+  const [creating, setCreating] = useState(false);
   // On first visit we redirect to ?clear_access_token=true so app-params.js
   // strips any stale token from localStorage at module load. This prevents
   // the SDK client from using a previous user's token during registration.
@@ -102,22 +126,55 @@ export default function Register() {
 
   const handleProfile = async () => {
     setError("");
-    setLoading(true);
+    if (!profile.primary_goal) {
+      setError("Please choose your primary goal");
+      return;
+    }
+    if (profile.takes_lessons && !profile.lesson_day) {
+      setError("Please select your lesson day");
+      return;
+    }
+    if (profile.upcoming_event_type && profile.upcoming_event_type !== "None" && !profile.upcoming_event_date) {
+      setError("Please choose a date for your upcoming event");
+      return;
+    }
+    setCreating(true);
     try {
-      // Read username from state, falling back to sessionStorage if state was lost.
       const savedUsername = username || (() => {
         try { return sessionStorage.getItem('cadence_reg_username') || ''; } catch { return ''; }
       })();
+      const goalTypeMap = {
+        Competition: "competition",
+        Recital: "recital",
+        "Piano Exam": "audition",
+        Performance: "milestone",
+      };
+      // Save the full onboarding profile so the app can personalize the plan.
       await base44.auth.updateMe({
         username: savedUsername,
         grade: Number(profile.grade),
-        years_playing: Number(profile.years_playing),
+        years_playing: profile.years_playing,
         skill_level: profile.skill_level,
-        lesson_day: profile.lesson_day,
+        takes_lessons: !!profile.takes_lessons,
+        lesson_day: profile.takes_lessons ? profile.lesson_day : null,
+        daily_practice_minutes: profile.daily_practice_minutes,
+        practice_days: profile.practice_days || [],
+        primary_goal: profile.primary_goal,
+        upcoming_event_type: profile.upcoming_event_type !== "None" ? profile.upcoming_event_type : null,
+        upcoming_event_date: profile.upcoming_event_date || null,
       });
-      // Verify the save persisted by re-fetching the user, and stash the
-      // result in sessionStorage as a fallback for pages whose own me()
-      // call might race the redirect.
+      // Create a goal for the upcoming event so Cadence can ramp intensity as it approaches.
+      if (profile.upcoming_event_type && profile.upcoming_event_type !== "None" && profile.upcoming_event_date) {
+        try {
+          await base44.entities.Goal.create({
+            title: profile.upcoming_event_type,
+            type: goalTypeMap[profile.upcoming_event_type] || "milestone",
+            target_date: profile.upcoming_event_date,
+            status: "active",
+            description: "Added during onboarding",
+          });
+        } catch {}
+      }
       const freshMe = await base44.auth.me().catch(() => null);
       if (freshMe) {
         try { sessionStorage.setItem('cadence_profile_cache', JSON.stringify(freshMe)); } catch {}
@@ -125,11 +182,12 @@ export default function Register() {
       try { sessionStorage.removeItem('cadence_reg_username'); } catch {}
       try { sessionStorage.removeItem('cadence_reg_password'); } catch {}
       try { sessionStorage.removeItem('cadence_reg_email'); } catch {}
+      // Hold the "creating" state long enough for the tailoring message to feel real.
+      await new Promise((r) => setTimeout(r, 2500));
       window.location.href = returnTo;
     } catch (err) {
+      setCreating(false);
       setError(err.message || "Could not save your profile");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -188,6 +246,27 @@ export default function Register() {
   }
 
   if (step === "profile") {
+    if (creating) {
+      return (
+        <AuthShell>
+          <div className="flex flex-col items-center py-10 text-center">
+            <Loader2 className="w-10 h-10 text-primary animate-spin mb-5" />
+            <h1 className="font-display text-xl font-semibold">Creating your personalized practice plan…</h1>
+            <p className="text-sm text-muted-foreground mt-2">Tailoring Cadence to your goals, schedule, and skill level.</p>
+          </div>
+        </AuthShell>
+      );
+    }
+
+    const toggleDay = (d) => {
+      setProfile((p) => ({
+        ...p,
+        practice_days: p.practice_days.includes(d)
+          ? p.practice_days.filter((x) => x !== d)
+          : [...p.practice_days, d],
+      }));
+    };
+
     return (
       <AuthShell>
         <h1 className="font-display text-2xl font-semibold">Profile setup</h1>
@@ -196,55 +275,142 @@ export default function Register() {
         {error && <div className="mb-4 p-3 rounded-2xl bg-destructive/10 text-destructive text-sm">{error}</div>}
 
         <div className="space-y-4">
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Grade (6–12)</label>
-            <select
-              value={profile.grade}
-              onChange={(e) => setProfile({ ...profile, grade: e.target.value })}
-              className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            >
-              {[6, 7, 8, 9, 10, 11, 12].map((g) => (
-                <option key={g} value={g}>Grade {g}</option>
-              ))}
-            </select>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Grade (6–12)</label>
+              <select
+                value={profile.grade}
+                onChange={(e) => setProfile({ ...profile, grade: e.target.value })}
+                className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              >
+                {[6, 7, 8, 9, 10, 11, 12].map((g) => (
+                  <option key={g} value={g}>Grade {g}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Skill level</label>
+              <select
+                value={profile.skill_level}
+                onChange={(e) => setProfile({ ...profile, skill_level: e.target.value })}
+                className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              >
+                <option>Beginner</option>
+                <option>Intermediate</option>
+                <option>Advanced</option>
+              </select>
+            </div>
           </div>
+
           <div>
             <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Years playing</label>
-            <input
-              type="number"
-              min="0"
-              step="0.5"
+            <select
               value={profile.years_playing}
               onChange={(e) => setProfile({ ...profile, years_playing: e.target.value })}
               className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Skill level</label>
-            <select
-              value={profile.skill_level}
-              onChange={(e) => setProfile({ ...profile, skill_level: e.target.value })}
-              className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             >
-              <option>Beginner</option>
-              <option>Intermediate</option>
-              <option>Advanced</option>
+              {YEARS_OPTIONS.map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
           </div>
+
           <div>
-            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Lesson day</label>
-            <select
-              value={profile.lesson_day}
-              onChange={(e) => setProfile({ ...profile, lesson_day: e.target.value })}
-              className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            >
-              {DAYS.map((d) => (
-                <option key={d} value={d}>{d}</option>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Do you currently take piano lessons?</label>
+            <div className="mt-1.5 grid grid-cols-2 gap-2">
+              {[true, false].map((v) => (
+                <button
+                  type="button"
+                  key={String(v)}
+                  onClick={() => setProfile((p) => ({ ...p, takes_lessons: v }))}
+                  className={`rounded-2xl border px-4 py-3 text-sm font-semibold transition ${profile.takes_lessons === v ? "border-primary bg-primary/10 text-primary" : "border-input bg-background text-muted-foreground"}`}
+                >
+                  {v ? "Yes" : "No"}
+                </button>
               ))}
+            </div>
+          </div>
+
+          {profile.takes_lessons && (
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Lesson day</label>
+              <select
+                value={profile.lesson_day}
+                onChange={(e) => setProfile({ ...profile, lesson_day: e.target.value })}
+                className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              >
+                {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
+              </select>
+            </div>
+          )}
+
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Typical daily practice time</label>
+            <select
+              value={profile.daily_practice_minutes}
+              onChange={(e) => setProfile({ ...profile, daily_practice_minutes: e.target.value })}
+              className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              {DAILY_PRACTICE_OPTIONS.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           </div>
-          <button onClick={handleProfile} disabled={loading} className="btn-primary w-full h-12">
-            {loading ? (
+
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Which days do you usually practice?</label>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {DAYS.map((d) => {
+                const active = profile.practice_days.includes(d);
+                return (
+                  <button
+                    type="button"
+                    key={d}
+                    onClick={() => toggleDay(d)}
+                    className={`rounded-full px-3.5 py-2 text-xs font-semibold transition ${active ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}
+                  >
+                    {d.slice(0, 3)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              What's your primary goal? <span className="text-destructive">*</span>
+            </label>
+            <select
+              value={profile.primary_goal}
+              onChange={(e) => setProfile({ ...profile, primary_goal: e.target.value })}
+              className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              <option value="">Select a goal…</option>
+              {PRIMARY_GOAL_OPTIONS.map((g) => <option key={g} value={g}>{g}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Do you have an upcoming event?</label>
+            <select
+              value={profile.upcoming_event_type}
+              onChange={(e) => setProfile({ ...profile, upcoming_event_type: e.target.value, upcoming_event_date: "" })}
+              className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              {UPCOMING_EVENT_OPTIONS.map((ev) => <option key={ev} value={ev}>{ev}</option>)}
+            </select>
+          </div>
+
+          {profile.upcoming_event_type && profile.upcoming_event_type !== "None" && (
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Event date</label>
+              <input
+                type="date"
+                value={profile.upcoming_event_date}
+                onChange={(e) => setProfile({ ...profile, upcoming_event_date: e.target.value })}
+                className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              />
+            </div>
+          )}
+
+          <button onClick={handleProfile} disabled={creating} className="btn-primary w-full h-12">
+            {creating ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" /> Saving…
               </>
