@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Music2, ChevronLeft, Sparkles, TrendingUp, ArrowRight, Loader2 } from 'lucide-react';
@@ -16,6 +16,7 @@ export default function Recording() {
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState(null);
   const [saved, setSaved] = useState(false);
+  const lastBlobRef = useRef(null);
 
   useEffect(() => {
     base44.entities.Piece.list().then((p) => setPieces(p || []));
@@ -81,6 +82,15 @@ Listen carefully to the attached recording. Generate realistic, encouraging perf
     setAnalyzing(false);
   };
 
+  // Auto-trigger analysis as soon as a new recording is captured, so the
+  // student gets their scores and improvement notes without an extra tap.
+  useEffect(() => {
+    if (!blob || !pieceId || lastBlobRef.current === blob) return;
+    lastBlobRef.current = blob;
+    analyze();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blob, pieceId]);
+
   return (
     <div className="space-y-5 pt-2 animate-in">
       <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-sm font-semibold text-muted-foreground">
@@ -125,8 +135,8 @@ Listen carefully to the attached recording. Generate realistic, encouraging perf
       )}
 
       {blob && !result && !analyzing && (
-        <button onClick={analyze} className="btn-primary w-full py-3.5">
-          <Sparkles className="w-5 h-5" /> Analyze performance
+        <button onClick={() => analyze()} className="btn-primary w-full py-3.5">
+          <Sparkles className="w-5 h-5" /> Retry analysis
         </button>
       )}
 
