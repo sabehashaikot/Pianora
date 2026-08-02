@@ -39,6 +39,7 @@ export default function PracticeMode() {
   const totalMin = tasks.reduce((s, t) => s + (t.estimated_minutes || 0), 0);
 
   const hasPlan = pieces.length > 0 || tasks.length > 0;
+  const hasTasksToday = tasks.length > 0;
 
   if (!hasPlan) {
     return (
@@ -80,7 +81,22 @@ export default function PracticeMode() {
         </p>
       </div>
 
-      {remaining.length === 0 && (
+      {!hasTasksToday && (
+        <div className="card p-7 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-primary/10 grid place-items-center mx-auto mb-3">
+            <Piano className="w-7 h-7 text-primary" />
+          </div>
+          <p className="font-display text-lg font-semibold">No practice scheduled for today</p>
+          <p className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto">
+            You have pieces in your repertoire but nothing planned today. Head to the Planner to generate today's practice plan.
+          </p>
+          <button onClick={() => navigate('/planner')} className="btn-primary mt-5 w-full max-w-xs mx-auto">
+            Go to Planner <ChevronLeft className="w-4 h-4 rotate-180" />
+          </button>
+        </div>
+      )}
+
+      {hasTasksToday && remaining.length === 0 && (
         <div className="card p-8 text-center">
           <div className="w-14 h-14 rounded-full bg-emerald-100 grid place-items-center mx-auto mb-3">
             <Check className="w-7 h-7 text-emerald-600" />

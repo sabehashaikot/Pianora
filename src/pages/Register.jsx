@@ -7,6 +7,7 @@ import GoogleIcon from "@/components/GoogleIcon";
 import { safeReturnTo } from "@/lib/authReturnTo";
 import PracticeSetup from "@/components/onboarding/PracticeSetup";
 import { todayDateStr } from "@/lib/practiceUtils";
+import { seedTodayPracticeTasks } from "@/lib/seedInitialPlan";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 const YEARS_OPTIONS = ["Less than 1 year", "1–2 years", "3–5 years", "6–8 years", "9+ years"];
@@ -159,6 +160,8 @@ export default function Register() {
         Recital: "recital",
         "Piano Exam": "audition",
       };
+      const createdPieces = [];
+      const createdGoals = [];
       // Create the pieces the student is currently practicing.
       for (const piece of pieces) {
         const created = await base44.entities.Piece.create({
@@ -169,11 +172,12 @@ export default function Register() {
           difficulty: 3,
           started_date: todayDateStr(),
         });
+        createdPieces.push(created);
         // Create a goal for pieces targeting an event so Cadence can ramp
         // intensity as the performance date approaches.
         if (piece.goal && piece.goal !== "Personal Learning" && goalTypeMap[piece.goal]) {
           try {
-            await base44.entities.Goal.create({
+            const goal = await base44.entities.Goal.create({
               title: piece.title.trim(),
               type: goalTypeMap[piece.goal],
               target_date: piece.performance_date || null,
@@ -181,9 +185,13 @@ export default function Register() {
               status: "active",
               description: "Added during onboarding",
             });
+            createdGoals.push(goal);
           } catch {}
         }
       }
+      // Persist today's initial practice tasks so Practice Mode shows the
+      // first personalized plan instead of an empty "All done" screen.
+      await seedTodayPracticeTasks(profile, createdPieces, [], createdGoals);
       const freshMe = await base44.auth.me().catch(() => null);
       if (freshMe) {
         try { sessionStorage.setItem('cadence_profile_cache', JSON.stringify(freshMe)); } catch {}
