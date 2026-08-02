@@ -190,9 +190,18 @@ export function getUpcomingEvents(pieces, goals) {
       events.push({ title: g.title, date: g.target_date, type: g.type });
     }
   }
-  return events
-    .filter((e) => e.date >= nowStr)
-    .sort((a, b) => a.date.localeCompare(b.date));
+  // Dedupe by title + date so a piece and a matching Goal record (e.g. from
+  // older onboarding runs) never render as two separate event cards.
+  const seen = new Set();
+  const deduped = [];
+  for (const e of events) {
+    if (e.date < nowStr) continue;
+    const key = `${e.title}|${e.date}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(e);
+  }
+  return deduped.sort((a, b) => a.date.localeCompare(b.date));
 }
 
 // --- Master personalization object ------------------------------------------

@@ -155,14 +155,11 @@ export default function Register() {
         practice_days: profile.practice_days || [],
         primary_goal: profile.primary_goal,
       });
-      const goalTypeMap = {
-        Competition: "competition",
-        Recital: "recital",
-        "Piano Exam": "audition",
-      };
       const createdPieces = [];
-      const createdGoals = [];
-      // Create the pieces the student is currently practicing.
+      // Create the pieces the student is currently practicing. Each piece
+      // stores its own goal + performance_date, so the piece is the single
+      // source of truth for its upcoming event — no separate Goal record is
+      // created (that was duplicating every event in Goals & Events).
       for (const piece of pieces) {
         const created = await base44.entities.Piece.create({
           title: piece.title.trim(),
@@ -175,22 +172,8 @@ export default function Register() {
           started_date: todayDateStr(),
         });
         createdPieces.push(created);
-        // Create a goal for pieces targeting an event so Cadence can ramp
-        // intensity as the performance date approaches.
-        if (piece.goal && piece.goal !== "Personal Learning" && goalTypeMap[piece.goal]) {
-          try {
-            const goal = await base44.entities.Goal.create({
-              title: piece.title.trim(),
-              type: goalTypeMap[piece.goal],
-              target_date: piece.performance_date || null,
-              piece_id: created.id,
-              status: "active",
-              description: "Added during onboarding",
-            });
-            createdGoals.push(goal);
-          } catch {}
-        }
       }
+      const createdGoals = [];
       // Persist today's initial practice tasks so Practice Mode shows the
       // first personalized plan instead of an empty "All done" screen.
       await seedTodayPracticeTasks(profile, createdPieces, [], createdGoals);
