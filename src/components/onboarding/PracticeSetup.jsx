@@ -12,6 +12,7 @@ const GOAL_OPTIONS = [
   "Competition",
   "Recital",
   "Piano Exam",
+  "Performance",
   "Personal Learning",
 ];
 
@@ -165,7 +166,7 @@ export default function PracticeSetup({ creating, error, onCreatePlan, onBack })
 
             <div>
               <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
-                Performance date (optional)
+                Performance Date (Optional)
               </label>
               <input
                 type="date"

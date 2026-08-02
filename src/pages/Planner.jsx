@@ -10,7 +10,7 @@ import { mergeWithCachedProfile } from '@/lib/profileCache';
 import WeekCalendar from '@/components/planner/WeekCalendar';
 import DayPlan from '@/components/planner/DayPlan';
 import { buildWeekPlan } from '@/lib/weekPlan';
-import { getPersonalization } from '@/lib/personalization';
+import { getPersonalization, getUpcomingEvents, EVENT_META, daysUntil } from '@/lib/personalization';
 
 const PIECE_TINTS = ['bg-violet-100 text-violet-700', 'bg-orange-100 text-orange-700', 'bg-teal-100 text-teal-700'];
 
@@ -62,7 +62,7 @@ export default function Planner() {
   useEffect(() => { load(); }, []);
 
   const [userProfile, setUserProfile] = useState(null);
-  const personalization = getPersonalization(userProfile, goals);
+  const personalization = getPersonalization(userProfile, goals, pieces);
 
   const sectionsFor = (pieceId) => sections.filter((s) => s.piece_id === pieceId);
   const recommendations = buildRecommendations(pieces, sections, personalization);
@@ -160,19 +160,7 @@ export default function Planner() {
     load();
   };
 
-  const upcomingGoals = [
-    ...goals.filter((g) => g.status === 'active').map((g) => ({
-      title: g.title,
-      meta: `${g.target_date ? formatDate(g.target_date) : 'No date'} · ${goalTypeLabel(g.type)}`,
-    })),
-    ...events
-      .filter((e) => e.date && new Date(e.date) >= new Date(today))
-      .slice(0, 3)
-      .map((e) => ({
-        title: e.title,
-        meta: `${e.date ? formatDate(e.date) : 'TBD'} · ${eventTypeLabel(e.event_type)}`,
-      })),
-  ].slice(0, 5);
+  const upcomingEvents = getUpcomingEvents(pieces, goals);
 
   return (
     <div className="space-y-5 pt-2 animate-in">
@@ -314,20 +302,31 @@ export default function Planner() {
             <Plus className="w-4 h-4" />
           </button>
         </div>
-        {upcomingGoals.length === 0 ? (
-          <div className="card p-6 text-center text-sm text-muted-foreground">No upcoming goals or events.</div>
+        {upcomingEvents.length === 0 ? (
+          <div className="card p-6 text-center text-sm text-muted-foreground">No upcoming events. Add a performance date to a piece to see a countdown here.</div>
         ) : (
-          upcomingGoals.map((g, i) => (
-            <div key={i} className="card p-4 flex items-center gap-3">
-              <span className="grid place-items-center w-11 h-11 rounded-full bg-amber-100 text-amber-700">
-                <Target className="w-5 h-5" />
-              </span>
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm truncate">{g.title}</p>
-                <p className="text-xs text-muted-foreground truncate">{g.meta}</p>
+          upcomingEvents.map((e, i) => {
+            const meta = EVENT_META[e.type] || { emoji: '🎯', label: e.type || 'Event' };
+            const dl = daysUntil(e.date);
+            return (
+              <div key={i} className="card p-4 flex items-center gap-3">
+                <span className="grid place-items-center w-11 h-11 rounded-full bg-amber-100 text-amber-700 text-lg">
+                  {meta.emoji}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-sm truncate">{e.title}</p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {meta.label} · {formatDate(e.date, { month: 'short', day: 'numeric', year: 'numeric' })}
+                  </p>
+                </div>
+                {dl != null && dl >= 0 && (
+                  <span className="pill bg-amber-50 text-amber-700 border border-amber-100">
+                    {dl === 0 ? 'Today' : `in ${dl} day${dl === 1 ? '' : 's'}`}
+                  </span>
+                )}
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </section>
 
@@ -413,7 +412,7 @@ function eventTypeLabel(t) {
 }
 
 function AddPieceModal({ onClose, onSaved }) {
-  const [form, setForm] = useState({ title: '', composer: '', key_signature: '', difficulty: 2, status: 'learning', teacher_notes: '' });
+  const [form, setForm] = useState({ title: '', composer: '', key_signature: '', difficulty: 2, status: 'learning', goal: 'Personal Learning', performance_date: '', teacher_notes: '' });
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
@@ -446,6 +445,22 @@ function AddPieceModal({ onClose, onSaved }) {
           <option value="performance_ready">Recital Ready</option>
         </select>
       </div>
+      <div>
+        <Label>Goal</Label>
+        <select value={form.goal} onChange={(e) => setForm({ ...form, goal: e.target.value, performance_date: e.target.value === 'Personal Learning' ? '' : form.performance_date })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
+          <option value="Personal Learning">Personal Learning</option>
+          <option value="Competition">Competition</option>
+          <option value="Recital">Recital</option>
+          <option value="Piano Exam">Piano Exam</option>
+          <option value="Performance">Performance</option>
+        </select>
+      </div>
+      {form.goal !== 'Personal Learning' && (
+        <div>
+          <Label>Performance Date (Optional)</Label>
+          <input type="date" value={form.performance_date} onChange={(e) => setForm({ ...form, performance_date: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+        </div>
+      )}
       <Textarea label="Teacher notes" value={form.teacher_notes} onChange={(v) => setForm({ ...form, teacher_notes: v })} placeholder="Focus on dynamics in the recap…" />
       <button onClick={save} disabled={saving} className="btn-primary w-full">
         <Plus className="w-4 h-4" /> {saving ? 'Saving…' : 'Add piece'}

@@ -168,6 +168,8 @@ export default function Register() {
           title: piece.title.trim(),
           composer: piece.composer?.trim() || null,
           priority: piece.priority,
+          goal: piece.goal || "Personal Learning",
+          performance_date: piece.performance_date || null,
           status: "learning",
           difficulty: 3,
           started_date: todayDateStr(),

@@ -6,7 +6,7 @@ import {
   todayDateStr, formatMinutes, formatDate, calculateStreak, priorityStyle, statusStyle, statusLabels,
 } from '@/lib/practiceUtils';
 import { mergeWithCachedProfile } from '@/lib/profileCache';
-import { getPersonalization } from '@/lib/personalization';
+import { getPersonalization, getUpcomingEvents, EVENT_META, daysUntil } from '@/lib/personalization';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -42,8 +42,8 @@ export default function Home() {
   const todayTasks = (tasks || []).filter((t) => !t.completed);
   const doneCount = (tasks || []).filter((t) => t.completed).length;
   const totalMin = (tasks || []).reduce((s, t) => s + (t.estimated_minutes || 0), 0);
-  const nextGoal = goals[0];
-  const personalization = getPersonalization(user, goals);
+  const upcomingEvents = getUpcomingEvents(pieces, goals);
+  const personalization = getPersonalization(user, goals, pieces);
 
   if (loading) {
     return <LoadingScreen />;
@@ -172,19 +172,33 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Upcoming */}
-      {nextGoal && (
+      {/* Upcoming events with countdown */}
+      {upcomingEvents.length > 0 && (
         <section>
           <h2 className="font-display text-xl font-semibold mb-3">Upcoming Events</h2>
-          <div className="card p-4 flex items-center gap-3 bg-gradient-to-br from-accent/10 to-transparent">
-            <span className="grid place-items-center w-12 h-12 rounded-2xl bg-accent/20 text-accent-foreground">
-              <CalendarHeart className="w-6 h-6 text-accent" />
-            </span>
-            <div className="flex-1">
-              <p className="font-semibold text-sm">{nextGoal.title}</p>
-              <p className="text-xs text-muted-foreground capitalize">{nextGoal.type} · {formatDate(nextGoal.target_date, { month: 'short', day: 'numeric', year: 'numeric' })}</p>
-            </div>
-            <TrendingUp className="w-5 h-5 text-accent" />
+          <div className="space-y-2.5">
+            {upcomingEvents.slice(0, 3).map((e, i) => {
+              const meta = EVENT_META[e.type] || { emoji: '🎯', label: e.type || 'Event' };
+              const dl = daysUntil(e.date);
+              return (
+                <div key={i} className="card p-4 flex items-center gap-3 bg-gradient-to-br from-accent/10 to-transparent">
+                  <span className="grid place-items-center w-12 h-12 rounded-2xl bg-accent/20 text-xl">
+                    {meta.emoji}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-sm truncate">{e.title}</p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {meta.label} · {formatDate(e.date, { month: 'short', day: 'numeric', year: 'numeric' })}
+                    </p>
+                  </div>
+                  {dl != null && dl >= 0 && (
+                    <span className="pill bg-accent/15 text-accent-foreground font-semibold whitespace-nowrap">
+                      {dl === 0 ? 'Today' : `${dl}d left`}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
       )}

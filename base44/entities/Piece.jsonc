@@ -39,6 +39,21 @@
       ],
       "default": "medium"
     },
+    "goal": {
+      "type": "string",
+      "enum": [
+        "Competition",
+        "Recital",
+        "Piano Exam",
+        "Performance",
+        "Personal Learning"
+      ],
+      "default": "Personal Learning"
+    },
+    "performance_date": {
+      "type": "string",
+      "format": "date"
+    },
     "teacher_notes": {
       "type": "string"
     },

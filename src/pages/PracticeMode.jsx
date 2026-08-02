@@ -4,21 +4,29 @@ import { base44 } from '@/api/base44Client';
 import { Check, Clock, Mic, StickyNote, ChevronLeft, Play, Pause, RotateCcw, Flag, Piano } from 'lucide-react';
 import { todayDateStr, priorityStyle, formatDuration } from '@/lib/practiceUtils';
 import ReflectionForm from '@/components/ReflectionForm';
+import { getPersonalization, getUpcomingEvents, EVENT_META } from '@/lib/personalization';
+import { mergeWithCachedProfile } from '@/lib/profileCache';
 
 export default function PracticeMode() {
   const [loading, setLoading] = useState(true);
   const [tasks, setTasks] = useState([]);
   const [pieces, setPieces] = useState([]);
+  const [goals, setGoals] = useState([]);
+  const [user, setUser] = useState(null);
   const [activeId, setActiveId] = useState(null);
   const navigate = useNavigate();
 
   const load = async () => {
-    const [today, p] = await Promise.all([
+    const [today, p, g, me] = await Promise.all([
       base44.entities.PracticeTask.filter({ assigned_date: todayDateStr() }, '-priority'),
       base44.entities.Piece.list(),
+      base44.entities.Goal.filter({ status: 'active' }, 'target_date'),
+      base44.auth.me().catch(() => null),
     ]);
     setTasks(today || []);
     setPieces(p || []);
+    setGoals(g || []);
+    setUser(me ? mergeWithCachedProfile(me) : null);
     setLoading(false);
   };
 
@@ -40,6 +48,7 @@ export default function PracticeMode() {
 
   const hasPlan = pieces.length > 0 || tasks.length > 0;
   const hasTasksToday = tasks.length > 0;
+  const personalization = getPersonalization(user, goals, pieces);
 
   if (!hasPlan) {
     return (
@@ -80,6 +89,20 @@ export default function PracticeMode() {
           {remaining.length} task{remaining.length !== 1 ? 's' : ''} left · {formatDuration(totalMin * 60)} planned
         </p>
       </div>
+
+      {personalization.nearestEvent && (
+        <div className="card p-4 bg-gradient-to-br from-primary/8 to-transparent">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-lg">{(EVENT_META[personalization.nearestEvent.type] || {}).emoji || '🎯'}</span>
+            <p className="font-semibold text-sm text-primary">
+              {personalization.nearestEvent.title} · {personalization.daysUntilEvent === 0 ? 'today' : `${personalization.daysUntilEvent} day${personalization.daysUntilEvent === 1 ? '' : 's'} left`}
+            </p>
+          </div>
+          {personalization.phaseConfig && (
+            <p className="text-xs text-muted-foreground leading-snug">{personalization.phaseConfig.note}</p>
+          )}
+        </div>
+      )}
 
       {!hasTasksToday && (
         <div className="card p-7 text-center">

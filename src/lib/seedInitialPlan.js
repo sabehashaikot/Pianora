@@ -11,7 +11,7 @@ export async function seedTodayPracticeTasks(profile, pieces, sections = [], goa
   const [y, m, d] = today.split('-').map(Number);
   const weekStart = addDays(today, -new Date(Date.UTC(y, m - 1, d)).getUTCDay());
 
-  const personalization = getPersonalization(profile, goals);
+  const personalization = getPersonalization(profile, goals, pieces);
   const plan = buildWeekPlan(
     weekStart,
     pieces,

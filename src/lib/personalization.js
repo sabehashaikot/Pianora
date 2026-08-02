@@ -160,15 +160,51 @@ export function getNearestEvent(goals) {
   return future[0] || active[0];
 }
 
+// --- Upcoming events (pieces + goals) ---------------------------------------
+
+export const EVENT_META = {
+  Competition: { emoji: '🏆', label: 'Competition' },
+  Recital: { emoji: '🎵', label: 'Recital' },
+  'Piano Exam': { emoji: '📝', label: 'Piano Exam' },
+  Performance: { emoji: '🎤', label: 'Performance' },
+  'Personal Learning': { emoji: '🎼', label: 'Personal Learning' },
+  competition: { emoji: '🏆', label: 'Competition' },
+  recital: { emoji: '🎵', label: 'Recital' },
+  audition: { emoji: '📝', label: 'Audition' },
+  milestone: { emoji: '🎯', label: 'Milestone' },
+};
+
+// Builds a sorted list of upcoming events from pieces (which store their own
+// goal + performance_date) and standalone Goal records. Used everywhere a
+// countdown or nearest-event is needed so the whole app stays in sync.
+export function getUpcomingEvents(pieces, goals) {
+  const nowStr = new Date().toISOString().slice(0, 10);
+  const events = [];
+  for (const p of pieces || []) {
+    if (p.goal && p.goal !== 'Personal Learning' && p.performance_date) {
+      events.push({ title: p.title, date: p.performance_date, type: p.goal });
+    }
+  }
+  for (const g of goals || []) {
+    if (g.status !== 'completed' && g.target_date) {
+      events.push({ title: g.title, date: g.target_date, type: g.type });
+    }
+  }
+  return events
+    .filter((e) => e.date >= nowStr)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
 // --- Master personalization object ------------------------------------------
 
-export function getPersonalization(user, goals) {
+export function getPersonalization(user, goals, pieces) {
   const goalProfile = getGoalProfile(user?.primary_goal);
-  const nearestEvent = getNearestEvent(goals);
+  const events = getUpcomingEvents(pieces, goals);
+  const nearestEvent = events[0] || null;
   let phase = null;
   let dl = null;
-  if (nearestEvent?.target_date) {
-    dl = daysUntil(nearestEvent.target_date);
+  if (nearestEvent?.date) {
+    dl = daysUntil(nearestEvent.date);
     phase = getEventPhase(dl);
   }
   const phaseConfig = phase ? PHASE_CONFIG[phase] : null;
