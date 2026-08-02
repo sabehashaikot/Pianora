@@ -1,4 +1,5 @@
 import { addDays, todayDateStr } from './practiceUtils';
+import { personalizePool, adjustedSlots } from './personalization';
 
 const DOW_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -10,7 +11,7 @@ function pieceWeight(p) {
   return { performance_ready: 4, learning: 3, in_progress: 2, polished: 2 }[p.status] || 2;
 }
 
-function buildPool(pieces, sections) {
+function buildPool(pieces, sections, personalization) {
   const pool = [];
   pieces.forEach((p) => {
     const secs = sections.filter((s) => s.piece_id === p.id);
@@ -41,7 +42,7 @@ function buildPool(pieces, sections) {
     }
   });
   pool.sort((a, b) => b.weight - a.weight);
-  return pool;
+  return personalizePool(pool, personalization);
 }
 
 const SLOTS_BY_MINUTES = {
@@ -53,11 +54,11 @@ const SLOTS_BY_MINUTES = {
 };
 
 // Returns { [isoDate]: { items: [...], isLesson: boolean } }
-export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes) {
+export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization) {
   const today = todayDateStr();
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const weekSet = new Set(days);
-  const pool = buildPool(pieces, sections);
+  const pool = buildPool(pieces, sections, personalization);
   const practiceSet = Array.isArray(practiceDays) && practiceDays.length ? new Set(practiceDays) : null;
   const baseSlots = SLOTS_BY_MINUTES[dailyMinutes] || 3;
 
@@ -95,7 +96,7 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       }
     }
     const isPracticeDay = !practiceSet || practiceSet.has(wdName);
-    const slots = isLesson ? 0 : (isPracticeDay ? baseSlots : 0);
+    const slots = adjustedSlots(baseSlots, isPracticeDay, isLesson, personalization);
     const items = [];
     for (let k = 0; k < ordered.length && items.length < slots; k++) {
       const it = ordered[(cursor + k) % ordered.length];

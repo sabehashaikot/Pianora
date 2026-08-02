@@ -1,8 +1,17 @@
 import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { User as UserIcon, GraduationCap, Clock, Trophy, Calendar, Pencil, Check, Loader2 } from 'lucide-react';
+import { User as UserIcon, GraduationCap, Clock, Trophy, Calendar, Target, Pencil, Check, Loader2 } from 'lucide-react';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+const GOAL_OPTIONS = [
+  'Prepare for a Competition',
+  'Prepare for a Recital',
+  'Prepare for a Piano Exam',
+  'Improve Technique',
+  'Build a Consistent Practice Habit',
+  'Learn Piano for Fun',
+];
 
 export default function PracticeProfileCard({ user, onUpdated }) {
   const [editing, setEditing] = useState(false);
@@ -14,6 +23,7 @@ export default function PracticeProfileCard({ user, onUpdated }) {
     years_playing: 1,
     skill_level: 'Beginner',
     lesson_day: 'Monday',
+    primary_goal: '',
   });
 
   useEffect(() => {
@@ -24,6 +34,7 @@ export default function PracticeProfileCard({ user, onUpdated }) {
         years_playing: user.years_playing || 1,
         skill_level: user.skill_level || 'Beginner',
         lesson_day: user.lesson_day || 'Monday',
+        primary_goal: user.primary_goal || '',
       });
     }
   }, [user]);
@@ -38,6 +49,7 @@ export default function PracticeProfileCard({ user, onUpdated }) {
         years_playing: Number(form.years_playing),
         skill_level: form.skill_level,
         lesson_day: form.lesson_day,
+        primary_goal: form.primary_goal || null,
       });
       // Re-fetch the user to ensure we have the latest persisted data.
       const freshUser = await base44.auth.me().catch(() => null);
@@ -49,6 +61,7 @@ export default function PracticeProfileCard({ user, onUpdated }) {
         years_playing: updatedUser.years_playing || 1,
         skill_level: updatedUser.skill_level || 'Beginner',
         lesson_day: updatedUser.lesson_day || 'Monday',
+        primary_goal: updatedUser.primary_goal || '',
       });
       setEditing(false);
     } catch (e) {
@@ -63,6 +76,7 @@ export default function PracticeProfileCard({ user, onUpdated }) {
     { icon: Clock, label: 'Years playing', value: `${form.years_playing} yr` },
     { icon: Trophy, label: 'Skill level', value: form.skill_level },
     { icon: Calendar, label: 'Lesson day', value: form.lesson_day },
+    { icon: Target, label: 'Primary goal', value: form.primary_goal || 'Not set' },
   ];
 
   return (
@@ -135,6 +149,13 @@ export default function PracticeProfileCard({ user, onUpdated }) {
                 {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
               </select>
             </div>
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Primary goal</label>
+            <select value={form.primary_goal} onChange={(e) => setForm({ ...form, primary_goal: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-3 py-2.5 text-sm">
+              <option value="">Not set</option>
+              {GOAL_OPTIONS.map((g) => <option key={g} value={g}>{g}</option>)}
+            </select>
           </div>
         </div>
       )}

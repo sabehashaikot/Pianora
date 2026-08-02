@@ -10,6 +10,7 @@ import { mergeWithCachedProfile } from '@/lib/profileCache';
 import WeekCalendar from '@/components/planner/WeekCalendar';
 import DayPlan from '@/components/planner/DayPlan';
 import { buildWeekPlan } from '@/lib/weekPlan';
+import { getPersonalization } from '@/lib/personalization';
 
 const PIECE_TINTS = ['bg-violet-100 text-violet-700', 'bg-orange-100 text-orange-700', 'bg-teal-100 text-teal-700'];
 
@@ -51,6 +52,7 @@ export default function Planner() {
     setGoals(g || []);
     setEvents(e || []);
     const me = mergeWithCachedProfile(await base44.auth.me().catch(() => null));
+    setUserProfile(me);
     if (me?.lesson_day) setLessonDay(me.lesson_day);
     if (Array.isArray(me?.practice_days)) setPracticeDays(me.practice_days);
     if (me?.daily_practice_minutes) setDailyMinutes(me.daily_practice_minutes);
@@ -59,11 +61,14 @@ export default function Planner() {
 
   useEffect(() => { load(); }, []);
 
+  const [userProfile, setUserProfile] = useState(null);
+  const personalization = getPersonalization(userProfile, goals);
+
   const sectionsFor = (pieceId) => sections.filter((s) => s.piece_id === pieceId);
-  const recommendations = buildRecommendations(pieces, sections);
+  const recommendations = buildRecommendations(pieces, sections, personalization);
 
   // Smart week plan: seeds every day from lesson notes + lesson day, adapts to practice
-  const weekPlan = buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes);
+  const weekPlan = buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization);
 
   const dayInfo = {};
   for (let i = 0; i < 7; i++) {
@@ -181,6 +186,26 @@ export default function Planner() {
           <Plus className="w-4 h-4" /> Piece
         </button>
       </div>
+
+      {/* Personalized focus banner */}
+      <section className="rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/8 to-transparent p-4 space-y-2.5">
+        <div className="flex items-center gap-2">
+          <Target className="w-4 h-4 text-primary" />
+          <h2 className="font-display font-semibold text-primary">{personalization.headline}</h2>
+        </div>
+        <p className="text-sm text-muted-foreground leading-snug">
+          Your plan emphasizes {personalization.emphasis}.
+          {personalization.nearestEvent && (
+            <> <span className="font-semibold text-foreground">{personalization.nearestEvent.title}</span> is {personalization.daysUntilEvent > 0 ? `in ${personalization.daysUntilEvent} day${personalization.daysUntilEvent === 1 ? '' : 's'}` : 'today'}.{personalization.phaseConfig ? ` ${personalization.phaseConfig.note}` : ''}</>
+          )}
+        </p>
+        {personalization.tips.slice(0, 2).map((tip, i) => (
+          <div key={i} className="flex items-start gap-2 text-sm">
+            <Sparkles className="w-3.5 h-3.5 text-accent flex-shrink-0 mt-0.5" />
+            <p className="text-foreground/80 leading-snug">{tip}</p>
+          </div>
+        ))}
+      </section>
 
       {/* Smart Recommendations */}
       {recommendations.length > 0 && (
@@ -318,21 +343,52 @@ export default function Planner() {
   );
 }
 
-function buildRecommendations(pieces, sections) {
+function buildRecommendations(pieces, sections, personalization) {
   const recs = [];
+  const phase = personalization?.phase;
+  const goalLabel = personalization?.goal?.label;
+
   const struggling = sections.filter((s) => s.status === 'learning' || (s.times_practiced > 5 && s.status !== 'mastered'));
-  if (struggling.length) {
-    recs.push(`Schedule “${struggling[0].name}” in short 5-minute blocks — it's still settling. Slow, focused reps beat full run-throughs.`);
-  }
   const confident = sections.filter((s) => s.status === 'confident' || s.status === 'mastered');
-  if (confident.length) {
+  const recitalPieces = pieces.filter((p) => p.status === 'performance_ready');
+
+  if (phase === 'performance_ready') {
+    if (recitalPieces.length) {
+      recs.push(`“${recitalPieces[0].title}” is performance-ready — prioritize full run-throughs this week over learning new material.`);
+    } else {
+      recs.push('With your event approaching, focus on full start-to-finish run-throughs and confidence-building.');
+    }
+  } else if (phase === 'polishing') {
+    if (confident.length) {
+      recs.push(`Polish “${confident[0].name}” — aim for consistent tempo and record yourself to check for uneven spots.`);
+    }
+    if (recitalPieces.length) {
+      recs.push(`“${recitalPieces[0].title}” is close to ready — add a mock performance recording this week.`);
+    }
+  } else if (phase === 'learning') {
+    if (struggling.length) {
+      recs.push(`Break “${struggling[0].name}” into small chunks and practice slowly before speeding up — it's still settling.`);
+    }
+  }
+
+  if (struggling.length && phase !== 'learning') {
+    recs.push(`Schedule “${struggling[0].name}” in short 5-minute blocks — slow, focused reps beat full run-throughs.`);
+  }
+  if (confident.length && !recs.some((r) => r.includes(confident[0].name))) {
     recs.push(`“${confident[0].name}” is sounding solid. Reduce its frequency and spend that time on newer challenges.`);
   }
-  const recitalPieces = pieces.filter((p) => p.status === 'performance_ready');
-  if (recitalPieces.length) {
-    recs.push(`“${recitalPieces[0].title}” is recital-ready — add a full performance recording this week to build confidence under pressure.`);
+
+  if (goalLabel === 'Technique Focus' && pieces.length) {
+    recs.push('Start every session with 5–10 minutes of scales or Hanon before touching your pieces.');
+  } else if (goalLabel === 'Exam Prep') {
+    recs.push('Add a short sight-reading exercise and a theory review to each session this week.');
+  } else if (goalLabel === 'Consistency') {
+    recs.push('Set a reminder for your usual practice time — even 15 minutes keeps your streak alive.');
+  } else if (goalLabel === 'Play for Fun') {
+    recs.push('Pick a piece you love and spend part of today just enjoying it — no pressure.');
   }
-  if (pieces.length >= 2) {
+
+  if (pieces.length >= 2 && recs.length < 3) {
     recs.push('Balance your session: ~60% on challenging sections, ~25% technique, ~15% run-throughs for flow.');
   }
   return recs.slice(0, 3);

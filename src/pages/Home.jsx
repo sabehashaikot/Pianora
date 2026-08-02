@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { Flame, Mic, ChevronRight, CalendarHeart, Music2, Clock, TrendingUp, ArrowRight } from 'lucide-react';
+import { Flame, Mic, ChevronRight, CalendarHeart, Music2, Clock, TrendingUp, ArrowRight, Target, Sparkles } from 'lucide-react';
 import {
   todayDateStr, formatMinutes, formatDate, calculateStreak, priorityStyle, statusStyle, statusLabels,
 } from '@/lib/practiceUtils';
 import { mergeWithCachedProfile } from '@/lib/profileCache';
+import { getPersonalization } from '@/lib/personalization';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -42,6 +43,7 @@ export default function Home() {
   const doneCount = (tasks || []).filter((t) => t.completed).length;
   const totalMin = (tasks || []).reduce((s, t) => s + (t.estimated_minutes || 0), 0);
   const nextGoal = goals[0];
+  const personalization = getPersonalization(user, goals);
 
   if (loading) {
     return <LoadingScreen />;
@@ -78,6 +80,28 @@ export default function Home() {
         <StatTile icon={Clock} value={formatMinutes(totalMin)} label="today" tone="primary" />
         <StatTile icon={Mic} value={`${recordings.length}`} label="recordings" tone="muted" />
       </section>
+
+      {/* Personalized goal insight */}
+      {!isEmpty && (
+        <section className="rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/8 to-transparent p-4 space-y-2">
+          <div className="flex items-center gap-2">
+            <Target className="w-4 h-4 text-primary" />
+            <h2 className="font-display font-semibold text-primary text-sm">{personalization.headline}</h2>
+          </div>
+          <p className="text-xs text-muted-foreground leading-snug">
+            Emphasizing {personalization.emphasis}.
+            {personalization.nearestEvent && (
+              <> {" "} Your <span className="font-semibold text-foreground">{personalization.nearestEvent.title}</span> is {personalization.daysUntilEvent > 0 ? `in ${personalization.daysUntilEvent} day${personalization.daysUntilEvent === 1 ? "" : "s"}` : "today"}.</>
+            )}
+          </p>
+          {personalization.tips[0] && (
+            <div className="flex items-start gap-2 text-xs">
+              <Sparkles className="w-3 h-3 text-accent flex-shrink-0 mt-0.5" />
+              <p className="text-foreground/80 leading-snug">{personalization.tips[0]}</p>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Quick record — only once the user has pieces to play */}
       {!isEmpty && (
