@@ -5,6 +5,8 @@ import { Loader2, ArrowRight } from "lucide-react";
 import AuthShell from "@/components/AuthShell";
 import GoogleIcon from "@/components/GoogleIcon";
 import { safeReturnTo } from "@/lib/authReturnTo";
+import PracticeSetup from "@/components/onboarding/PracticeSetup";
+import { todayDateStr } from "@/lib/practiceUtils";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 const YEARS_OPTIONS = ["Less than 1 year", "1–2 years", "3–5 years", "6–8 years", "9+ years"];
@@ -17,8 +19,6 @@ const PRIMARY_GOAL_OPTIONS = [
   "Build a Consistent Practice Habit",
   "Learn Piano for Fun",
 ];
-const UPCOMING_EVENT_OPTIONS = ["None", "Competition", "Recital", "Piano Exam", "Performance"];
-
 export default function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,7 +26,7 @@ export default function Register() {
   const [username, setUsername] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [step, setStep] = useState("account"); // account | verify | profile
+  const [step, setStep] = useState("account"); // account | verify | profile | practice
   const [otpCode, setOtpCode] = useState("");
   const [profile, setProfile] = useState({
     grade: 6,
@@ -37,8 +37,6 @@ export default function Register() {
     daily_practice_minutes: "30 minutes",
     practice_days: ["Monday", "Wednesday", "Friday"],
     primary_goal: "",
-    upcoming_event_type: "None",
-    upcoming_event_date: "",
   });
   const [creating, setCreating] = useState(false);
   // On first visit we redirect to ?clear_access_token=true so app-params.js
@@ -124,7 +122,7 @@ export default function Register() {
 
   const handleGoogle = () => base44.auth.loginWithProvider("google", returnTo);
 
-  const handleProfile = async () => {
+  const handleProfileContinue = () => {
     setError("");
     if (!profile.primary_goal) {
       setError("Please choose your primary goal");
@@ -134,22 +132,17 @@ export default function Register() {
       setError("Please select your lesson day");
       return;
     }
-    if (profile.upcoming_event_type && profile.upcoming_event_type !== "None" && !profile.upcoming_event_date) {
-      setError("Please choose a date for your upcoming event");
-      return;
-    }
+    setStep("practice");
+  };
+
+  const handleCreatePlan = async (pieces) => {
+    setError("");
     setCreating(true);
     try {
       const savedUsername = username || (() => {
         try { return sessionStorage.getItem('cadence_reg_username') || ''; } catch { return ''; }
       })();
-      const goalTypeMap = {
-        Competition: "competition",
-        Recital: "recital",
-        "Piano Exam": "audition",
-        Performance: "milestone",
-      };
-      // Save the full onboarding profile so the app can personalize the plan.
+      // Save the onboarding profile so the app can personalize the plan.
       await base44.auth.updateMe({
         username: savedUsername,
         grade: Number(profile.grade),
@@ -160,20 +153,36 @@ export default function Register() {
         daily_practice_minutes: profile.daily_practice_minutes,
         practice_days: profile.practice_days || [],
         primary_goal: profile.primary_goal,
-        upcoming_event_type: profile.upcoming_event_type !== "None" ? profile.upcoming_event_type : null,
-        upcoming_event_date: profile.upcoming_event_date || null,
       });
-      // Create a goal for the upcoming event so Cadence can ramp intensity as it approaches.
-      if (profile.upcoming_event_type && profile.upcoming_event_type !== "None" && profile.upcoming_event_date) {
-        try {
-          await base44.entities.Goal.create({
-            title: profile.upcoming_event_type,
-            type: goalTypeMap[profile.upcoming_event_type] || "milestone",
-            target_date: profile.upcoming_event_date,
-            status: "active",
-            description: "Added during onboarding",
-          });
-        } catch {}
+      const goalTypeMap = {
+        Competition: "competition",
+        Recital: "recital",
+        "Piano Exam": "audition",
+      };
+      // Create the pieces the student is currently practicing.
+      for (const piece of pieces) {
+        const created = await base44.entities.Piece.create({
+          title: piece.title.trim(),
+          composer: piece.composer?.trim() || null,
+          priority: piece.priority,
+          status: "learning",
+          difficulty: 3,
+          started_date: todayDateStr(),
+        });
+        // Create a goal for pieces targeting an event so Cadence can ramp
+        // intensity as the performance date approaches.
+        if (piece.goal && piece.goal !== "Personal Learning" && goalTypeMap[piece.goal]) {
+          try {
+            await base44.entities.Goal.create({
+              title: piece.title.trim(),
+              type: goalTypeMap[piece.goal],
+              target_date: piece.performance_date || null,
+              piece_id: created.id,
+              status: "active",
+              description: "Added during onboarding",
+            });
+          } catch {}
+        }
       }
       const freshMe = await base44.auth.me().catch(() => null);
       if (freshMe) {
@@ -187,7 +196,7 @@ export default function Register() {
       window.location.href = returnTo;
     } catch (err) {
       setCreating(false);
-      setError(err.message || "Could not save your profile");
+      setError(err.message || "Could not create your plan");
     }
   };
 
@@ -246,18 +255,6 @@ export default function Register() {
   }
 
   if (step === "profile") {
-    if (creating) {
-      return (
-        <AuthShell>
-          <div className="flex flex-col items-center py-10 text-center">
-            <Loader2 className="w-10 h-10 text-primary animate-spin mb-5" />
-            <h1 className="font-display text-xl font-semibold">Creating your personalized practice plan…</h1>
-            <p className="text-sm text-muted-foreground mt-2">Tailoring Cadence to your goals, schedule, and skill level.</p>
-          </div>
-        </AuthShell>
-      );
-    }
-
     const toggleDay = (d) => {
       setProfile((p) => ({
         ...p,
@@ -386,42 +383,22 @@ export default function Register() {
             </select>
           </div>
 
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Do you have an upcoming event?</label>
-            <select
-              value={profile.upcoming_event_type}
-              onChange={(e) => setProfile({ ...profile, upcoming_event_type: e.target.value, upcoming_event_date: "" })}
-              className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            >
-              {UPCOMING_EVENT_OPTIONS.map((ev) => <option key={ev} value={ev}>{ev}</option>)}
-            </select>
-          </div>
-
-          {profile.upcoming_event_type && profile.upcoming_event_type !== "None" && (
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Event date</label>
-              <input
-                type="date"
-                value={profile.upcoming_event_date}
-                onChange={(e) => setProfile({ ...profile, upcoming_event_date: e.target.value })}
-                className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-              />
-            </div>
-          )}
-
-          <button onClick={handleProfile} disabled={creating} className="btn-primary w-full h-12">
-            {creating ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" /> Saving…
-              </>
-            ) : (
-              <>
-                Continue <ArrowRight className="w-4 h-4" />
-              </>
-            )}
+          <button onClick={handleProfileContinue} className="btn-primary w-full h-12">
+            Continue <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       </AuthShell>
+    );
+  }
+
+  if (step === "practice") {
+    return (
+      <PracticeSetup
+        creating={creating}
+        error={error}
+        onBack={() => { setError(""); setStep("profile"); }}
+        onCreatePlan={handleCreatePlan}
+      />
     );
   }
 

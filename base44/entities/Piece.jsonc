@@ -30,6 +30,15 @@
       ],
       "default": "learning"
     },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "default": "medium"
+    },
     "teacher_notes": {
       "type": "string"
     },
