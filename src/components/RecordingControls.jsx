@@ -7,6 +7,7 @@ export default function RecordingControls({ onComplete, label }) {
   const [seconds, setSeconds] = useState(0);
   const [audioUrl, setAudioUrl] = useState(null);
   const [playing, setPlaying] = useState(false);
+  const [message, setMessage] = useState(null);
   const mediaRecorderRef = useRef(null);
   const chunksRef = useRef([]);
   const audioRef = useRef(null);
@@ -23,6 +24,16 @@ export default function RecordingControls({ onComplete, label }) {
       mr.ondataavailable = (e) => e.data.size && chunksRef.current.push(e.data);
       mr.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
+        // Don't emit empty or near-instant recordings — they upload as empty
+        // files and the analysis backend rejects them.
+        if (blob.size < 1000 || startSecondsRef.current < 1) {
+          setMessage('Please record at least a few seconds of audio before submitting.');
+          setSeconds(0);
+          startSecondsRef.current = 0;
+          stopStream(stream);
+          return;
+        }
+        setMessage(null);
         const url = URL.createObjectURL(blob);
         setAudioUrl(url);
         onComplete?.(blob, startSecondsRef.current);
@@ -33,6 +44,7 @@ export default function RecordingControls({ onComplete, label }) {
       setRecording(true);
       setSeconds(0);
       startSecondsRef.current = 0;
+      setMessage(null);
       intervalRef.current = setInterval(() => {
         startSecondsRef.current += 1;
         setSeconds((s) => s + 1);
@@ -52,6 +64,7 @@ export default function RecordingControls({ onComplete, label }) {
     setAudioUrl(null);
     setSeconds(0);
     startSecondsRef.current = 0;
+    setMessage(null);
   };
 
   const togglePlay = () => {
@@ -81,6 +94,9 @@ export default function RecordingControls({ onComplete, label }) {
               {recording ? `Recording${label ? ' · ' + label : ''}…` : 'Tap to start recording'}
             </p>
           </div>
+          {message && (
+            <p className="text-sm text-amber-600 text-center max-w-xs">{message}</p>
+          )}
         </>
       ) : (
         <>

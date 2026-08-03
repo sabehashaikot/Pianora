@@ -29,9 +29,16 @@ export default function Recording() {
 
   const analyze = async () => {
     if (!blob || !piece) return;
+    if (blob.size < 1000 || duration < 1) {
+      alert('Please record at least a few seconds of audio before submitting.');
+      return;
+    }
     setAnalyzing(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file: blob });
+      // Wrap the Blob in a File so the upload has a proper filename/mime —
+      // a bare Blob uploads as an empty file object on the server side.
+      const file = new File([blob], `recording-${Date.now()}.webm`, { type: blob.type || 'audio/webm' });
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
       const prevRecs = await base44.entities.Recording.filter({ piece_id: pieceId }, '-recorded_date', 5);
       const prev = prevRecs && prevRecs[0];
 
