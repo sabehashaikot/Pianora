@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { Sparkles, Check } from 'lucide-react';
 
+const DIFFICULTY_OPTIONS = [
+  { value: 'easy', emoji: '😊', label: 'Easy' },
+  { value: 'comfortable', emoji: '😐', label: 'Comfortable' },
+  { value: 'needs_work', emoji: '😓', label: 'Needs work' },
+];
+
 export default function ReflectionForm({ pieceTitle, defaultMinutes = 0, onSubmit, onCancel }) {
+  const [difficulty, setDifficulty] = useState('');
   const [difficult, setDifficult] = useState('');
   const [improved, setImproved] = useState('');
   const [focusNext, setFocusNext] = useState('');
@@ -9,10 +16,11 @@ export default function ReflectionForm({ pieceTitle, defaultMinutes = 0, onSubmi
   const [saving, setSaving] = useState(false);
 
   const submit = async () => {
-    if (!difficult.trim() && !improved.trim() && !focusNext.trim()) return;
+    if (!difficulty && !difficult.trim() && !improved.trim() && !focusNext.trim()) return;
     setSaving(true);
     try {
       await onSubmit({
+        difficulty: difficulty || undefined,
         difficult_part: difficult.trim(),
         improved_part: improved.trim(),
         focus_next: focusNext.trim(),
@@ -30,6 +38,31 @@ export default function ReflectionForm({ pieceTitle, defaultMinutes = 0, onSubmi
         <h3 className="font-display text-lg font-semibold">Reflection</h3>
       </div>
       {pieceTitle && <p className="text-sm text-muted-foreground -mt-2">How did practicing {pieceTitle} go?</p>}
+
+      <div>
+        <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">How did this practice feel?</label>
+        <div className="mt-1.5 grid grid-cols-3 gap-2">
+          {DIFFICULTY_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => setDifficulty(opt.value)}
+              className={`rounded-2xl border px-2 py-3 text-xs font-semibold transition ${
+                difficulty === opt.value ? 'border-primary bg-primary/10 text-primary' : 'border-input bg-background text-muted-foreground'
+              }`}
+            >
+              <span className="block text-lg leading-none mb-1">{opt.emoji}</span>
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        {difficulty === 'needs_work' && (
+          <p className="text-[11px] text-muted-foreground mt-1.5">Cadence will keep this section in your plan for another focused session.</p>
+        )}
+        {difficulty === 'easy' && (
+          <p className="text-[11px] text-muted-foreground mt-1.5">Cadence will move you ahead to the next challenge.</p>
+        )}
+      </div>
 
       <Field label="What felt difficult today?" value={difficult} onChange={setDifficult} placeholder="The left-hand arpeggios in measures 12–16…" />
       <Field label="What improved?" value={improved} onChange={setImproved} placeholder="My tempo was steadier than last time…" />

@@ -6,6 +6,14 @@
       "type": "string",
       "format": "date"
     },
+    "difficulty": {
+      "type": "string",
+      "enum": [
+        "easy",
+        "comfortable",
+        "needs_work"
+      ]
+    },
     "difficult_part": {
       "type": "string"
     },

@@ -63,6 +63,10 @@
     "started_date": {
       "type": "string",
       "format": "date"
+    },
+    "paused": {
+      "type": "boolean",
+      "default": false
     }
   },
   "required": [

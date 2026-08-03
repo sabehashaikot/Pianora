@@ -4,7 +4,7 @@ import {
   Plus, Music2, ChevronDown, ChevronRight, Trash2, Lightbulb, X, Sparkles, Target,
 } from 'lucide-react';
 import {
-  todayDateStr, addDays, statusStyle, statusLabels, formatDate,
+  todayDateStr, addDays, statusStyle, statusLabels, formatDate, priorityStyle,
 } from '@/lib/practiceUtils';
 import { mergeWithCachedProfile } from '@/lib/profileCache';
 import WeekCalendar from '@/components/planner/WeekCalendar';
@@ -130,7 +130,7 @@ export default function Planner() {
       piece_title: it.piece_title,
       focus: it.focus,
       minutes: it.minutes,
-      priority: 'medium',
+      priority: it.priority || 'medium',
       completed: isPast,
       toggleable: !isPast,
     });
@@ -160,6 +160,21 @@ export default function Planner() {
         completed_date: selectedDay,
       });
     }
+    load();
+  };
+
+  const togglePause = async (piece) => {
+    await base44.entities.Piece.update(piece.id, { paused: !piece.paused });
+    load();
+  };
+  const cyclePriority = async (piece) => {
+    const order = ['low', 'medium', 'high'];
+    const next = order[(order.indexOf(piece.priority || 'medium') + 1) % order.length];
+    await base44.entities.Piece.update(piece.id, { priority: next });
+    load();
+  };
+  const toggleNeedsWork = async (section) => {
+    await base44.entities.Section.update(section.id, { needs_more_practice: !section.needs_more_practice });
     load();
   };
 
@@ -255,9 +270,16 @@ export default function Planner() {
               </button>
               {isOpen && (
                 <div className="px-4 pb-4 space-y-2.5">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span className={`pill ${statusStyle[p.status]}`}>{statusLabels[p.status]}</span>
+                    <button onClick={() => cyclePriority(p)} className={`pill border ${priorityStyle[p.priority || 'medium']} active:scale-95`}>
+                      {p.priority || 'medium'}
+                    </button>
                     <span className="text-[11px] text-muted-foreground">{secs.length} section{secs.length !== 1 ? 's' : ''}</span>
+                    {p.paused && <span className="pill bg-secondary text-muted-foreground">Paused</span>}
+                    <button onClick={() => togglePause(p)} className="ml-auto text-xs font-semibold text-muted-foreground hover:text-primary">
+                      {p.paused ? 'Resume' : 'Pause'}
+                    </button>
                   </div>
                   {p.teacher_notes && (
                     <div className="rounded-2xl bg-secondary/60 p-3 text-xs text-secondary-foreground">
@@ -273,6 +295,9 @@ export default function Planner() {
                         <div className="flex items-center gap-2 mt-1">
                           <span className={`pill ${statusStyle[s.status]}`}>{statusLabels[s.status]}</span>
                           <span className="text-[11px] text-muted-foreground">{s.times_practiced || 0}× practiced</span>
+                          <button onClick={() => toggleNeedsWork(s)} className={`ml-auto text-[11px] font-semibold ${s.needs_more_practice ? 'text-accent' : 'text-muted-foreground hover:text-accent'}`}>
+                            {s.needs_more_practice ? '★ More practice' : 'Mark for more'}
+                          </button>
                         </div>
                       </div>
                       <button onClick={() => deleteSection(s.id, load)} className="p-1.5 text-muted-foreground hover:text-destructive">
