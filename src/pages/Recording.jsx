@@ -16,6 +16,7 @@ export default function Recording() {
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState(null);
   const [saved, setSaved] = useState(false);
+  const [notice, setNotice] = useState(null);
   const lastBlobRef = useRef(null);
 
   useEffect(() => {
@@ -47,11 +48,14 @@ export default function Recording() {
 
 ${prev ? `Their previous recording scored ${prev.overall_score}/100 overall. Help them see growth.` : 'This appears to be their first recording of this piece.'}
 
-Listen carefully to the attached recording. Generate realistic, encouraging performance feedback based on what you hear. Scores should be plausible for a student at this level (roughly 55-92 range, varying by metric). Be specific, warm, and educational — never harsh. Reference concrete practice strategies (slow practice, metronome work, hands separate, etc.) where relevant. Keep feedback to 2-3 short sentences.`,
+First, listen carefully and decide whether the recording actually contains audible piano playing — clear, sustained musical notes from a keyboard/piano. If the recording is mostly silence, ambient room noise, speech, or any non-piano audio, set "audio_detected" to false, set every score to 0, put a single brief sentence in "feedback" explaining that no clear piano performance was detected, and leave "improvement_note" empty. Do NOT invent scores or coaching for audio that isn't a real piano performance.
+
+Only when you can clearly hear piano playing, set "audio_detected" to true and generate realistic, encouraging feedback based on what you hear. Scores should be plausible for a student at this level (roughly 55-92 range, varying by metric). Be specific, warm, and educational — never harsh. Reference concrete practice strategies (slow practice, metronome work, hands separate, etc.) where relevant. Keep feedback to 2-3 short sentences.`,
         file_urls: [file_url],
         response_json_schema: {
           type: 'object',
           properties: {
+            audio_detected: { type: 'boolean' },
             rhythm_consistency: { type: 'integer' },
             timing_accuracy: { type: 'integer' },
             note_accuracy: { type: 'integer' },
@@ -62,6 +66,14 @@ Listen carefully to the attached recording. Generate realistic, encouraging perf
           },
         },
       });
+
+      // If the model couldn't hear clear piano playing, don't save fabricated
+      // scores — surface a friendly notice instead and stop here.
+      if (res.audio_detected === false) {
+        setNotice(res.feedback || "We couldn't hear any piano playing in this recording. Try recording again in a quieter space with your piano clearly audible.");
+        return;
+      }
+      setNotice(null);
 
       const rec = {
         piece_id: pieceId,
@@ -136,7 +148,7 @@ Listen carefully to the attached recording. Generate realistic, encouraging perf
         <div className="card">
           <RecordingControls
             label={piece ? piece.title : ''}
-            onComplete={(b, secs) => { setBlob(b); setDuration(secs); setResult(null); setSaved(false); }}
+            onComplete={(b, secs) => { setBlob(b); setDuration(secs); setResult(null); setSaved(false); setNotice(null); }}
           />
         </div>
       )}
@@ -151,6 +163,18 @@ Listen carefully to the attached recording. Generate realistic, encouraging perf
         <div className="card p-8 text-center">
           <Loader2 className="w-8 h-8 mx-auto text-primary animate-spin" />
           <p className="text-sm text-muted-foreground mt-3">Listening to your performance…</p>
+        </div>
+      )}
+
+      {notice && !analyzing && (
+        <div className="card p-5 flex items-start gap-3 animate-in">
+          <div className="grid place-items-center w-9 h-9 rounded-full bg-amber-100 flex-shrink-0">
+            <Music2 className="w-5 h-5 text-amber-600" />
+          </div>
+          <div>
+            <p className="font-semibold text-sm">No piano detected</p>
+            <p className="text-sm text-muted-foreground mt-0.5">{notice}</p>
+          </div>
         </div>
       )}
 
