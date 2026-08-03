@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { Check, Clock, Mic, StickyNote, ChevronLeft, Play, Pause, RotateCcw, Flag, Piano } from 'lucide-react';
+import { Check, Clock, Mic, StickyNote, ChevronLeft, Play, Pause, RotateCcw, Flag, Piano, X } from 'lucide-react';
 import { todayDateStr, priorityStyle, formatDuration } from '@/lib/practiceUtils';
 import ReflectionForm from '@/components/ReflectionForm';
 import { EVENT_META } from '@/lib/personalization';
@@ -157,8 +157,11 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
   const targetSeconds = (task.minutes || 10) * 60;
   const [seconds, setSeconds] = useState(targetSeconds);
   const [running, setRunning] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [ended, setEnded] = useState(false);
   const [showReflection, setShowReflection] = useState(false);
   const [completing, setCompleting] = useState(false);
+  const [showEndEarly, setShowEndEarly] = useState(false);
   const timerRef = useRef(null);
 
   useEffect(() => {
@@ -168,6 +171,7 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
           if (s <= 1) {
             clearInterval(timerRef.current);
             setRunning(false);
+            setEnded(true);
             return 0;
           }
           return s - 1;
@@ -179,12 +183,43 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
     return () => clearInterval(timerRef.current);
   }, [running]);
 
-  const complete = async () => {
+  // Gentle two-note chime + haptic when the countdown reaches zero.
+  useEffect(() => {
+    if (!ended) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) {
+        const ctx = new Ctx();
+        const note = (freq, t0, dur) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sine';
+          o.frequency.value = freq;
+          g.gain.setValueAtTime(0, ctx.currentTime + t0);
+          g.gain.linearRampToValueAtTime(0.16, ctx.currentTime + t0 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t0 + dur);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(ctx.currentTime + t0);
+          o.stop(ctx.currentTime + t0 + dur);
+        };
+        note(440, 0, 0.9);
+        note(659.25, 0.2, 1.1);
+      }
+    } catch {}
+    if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+  }, [ended]);
+
+  const start = () => { setStarted(true); setRunning(true); };
+  const restart = () => { setSeconds(targetSeconds); setEnded(false); setRunning(true); setStarted(true); };
+  const extend = () => { setSeconds(300); setEnded(false); setRunning(true); setStarted(true); };
+
+  const complete = async (isPartial) => {
     setCompleting(true);
-    // Persist completion so history + streaks track. If the plan item already
-    // has a persisted record, mark it done; otherwise create one on the fly.
     if (task.persistedId) {
-      await base44.entities.PracticeTask.update(task.persistedId, { completed: true, completed_date: new Date().toISOString() });
+      await base44.entities.PracticeTask.update(task.persistedId, {
+        completed: !isPartial,
+        completed_date: !isPartial ? new Date().toISOString() : null,
+      });
     } else {
       await base44.entities.PracticeTask.create({
         title: task.title,
@@ -196,8 +231,8 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
         estimated_minutes: task.minutes || 10,
         priority: task.priority || 'medium',
         type: task.piece_id ? 'piece' : 'technique',
-        completed: true,
-        completed_date: new Date().toISOString(),
+        completed: !isPartial,
+        completed_date: !isPartial ? new Date().toISOString() : null,
       });
     }
     if (task.section_id) {
@@ -205,6 +240,7 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
       if (sec) await base44.entities.Section.update(task.section_id, { times_practiced: (sec.times_practiced || 0) + 1 });
     }
     setCompleting(false);
+    setShowEndEarly(false);
     setShowReflection(true);
   };
 
@@ -269,47 +305,103 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
         {task.focus && <p className="text-sm text-muted-foreground mt-1">{task.focus}</p>}
       </div>
 
-      {/* Timer */}
+      {/* Countdown timer — practice-only controls while running */}
       <div className="card p-6 text-center">
-        <div className="font-display text-5xl font-semibold tabular-nums">{formatDuration(seconds)}</div>
+        <div className={`font-display text-5xl font-semibold tabular-nums ${ended ? 'text-primary' : ''}`}>{formatDuration(seconds)}</div>
         <p className="text-xs text-muted-foreground mt-1">
-          {seconds === 0 ? "Time's up — nice work!" : `of ${task.minutes} min target`}
+          {ended ? "Time's up — nice work! 🎉" : `of ${task.minutes} min target`}
         </p>
-        <div className="flex items-center justify-center gap-3 mt-5">
-          <button onClick={() => setRunning((r) => !r)} disabled={seconds === 0} className="btn-primary px-6 disabled:opacity-50">
-            {running ? <><Pause className="w-4 h-4" /> Pause</> : <><Play className="w-4 h-4" /> Start</>}
-          </button>
-          <button onClick={() => { setSeconds(targetSeconds); setRunning(false); }} className="btn-ghost">
-            <RotateCcw className="w-4 h-4" /> Reset
-          </button>
+        <div className="flex items-center justify-center gap-3 mt-5 flex-wrap">
+          {!running && !ended && (
+            <button onClick={start} className="btn-primary px-6">
+              <Play className="w-4 h-4" /> {started ? 'Resume' : 'Start'}
+            </button>
+          )}
+          {running && (
+            <button onClick={() => setRunning(false)} className="btn-primary px-6">
+              <Pause className="w-4 h-4" /> Pause
+            </button>
+          )}
+          {started && !ended && (
+            <button onClick={restart} className="btn-ghost">
+              <RotateCcw className="w-4 h-4" /> Restart
+            </button>
+          )}
+          {started && !ended && (
+            <button onClick={() => setShowEndEarly(true)} className="btn-ghost">
+              End early
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Teacher notes */}
-      {task.focus && (
-        <div className="card p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <StickyNote className="w-4 h-4 text-accent" />
-            <h3 className="font-semibold text-sm">Focus for this session</h3>
+      {/* Completion prompt when the countdown ends */}
+      {ended && (
+        <div className="card p-6 text-center space-y-4 animate-in">
+          <div className="w-14 h-14 rounded-full bg-emerald-100 grid place-items-center mx-auto">
+            <Check className="w-7 h-7 text-emerald-600" />
           </div>
-          <p className="text-sm text-foreground/80">{task.focus}</p>
+          <div>
+            <p className="font-display text-lg font-semibold">Did you finish this practice task?</p>
+            <p className="text-sm text-muted-foreground mt-1">Mark it complete to reflect and update your plan, or keep practicing.</p>
+          </div>
+          <div className="flex flex-col gap-2.5">
+            <button onClick={() => complete(false)} disabled={completing} className="btn-primary w-full py-3.5">
+              <Check className="w-5 h-5" /> {completing ? 'Saving…' : 'Mark complete'}
+            </button>
+            <button onClick={extend} className="btn-ghost w-full py-3">
+              <Play className="w-4 h-4" /> Continue practicing (+5 min)
+            </button>
+          </div>
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        <button onClick={() => navigate('/recording')} className="card p-4 flex flex-col items-center gap-2 active:scale-95 transition">
-          <Mic className="w-6 h-6 text-primary" />
-          <span className="text-sm font-semibold">Record</span>
-        </button>
-        <button onClick={() => navigate('/progress')} className="card p-4 flex flex-col items-center gap-2 active:scale-95 transition">
-          <Flag className="w-6 h-6 text-accent" />
-          <span className="text-sm font-semibold">Mark difficult</span>
-        </button>
-      </div>
+      {/* Focus + quick actions — only when not actively running */}
+      {!running && !ended && (
+        <>
+          {task.focus && (
+            <div className="card p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <StickyNote className="w-4 h-4 text-accent" />
+                <h3 className="font-semibold text-sm">Focus for this session</h3>
+              </div>
+              <p className="text-sm text-foreground/80">{task.focus}</p>
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <button onClick={() => navigate('/recording')} className="card p-4 flex flex-col items-center gap-2 active:scale-95 transition">
+              <Mic className="w-6 h-6 text-primary" />
+              <span className="text-sm font-semibold">Record</span>
+            </button>
+            <button onClick={() => navigate('/progress')} className="card p-4 flex flex-col items-center gap-2 active:scale-95 transition">
+              <Flag className="w-6 h-6 text-accent" />
+              <span className="text-sm font-semibold">Mark difficult</span>
+            </button>
+          </div>
+        </>
+      )}
 
-      <button onClick={complete} disabled={completing} className="btn-primary w-full py-3.5">
-        <Check className="w-5 h-5" /> {completing ? 'Saving…' : 'Mark complete & reflect'}
-      </button>
+      {/* End early options */}
+      {showEndEarly && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-4" onClick={() => setShowEndEarly(false)}>
+          <div className="w-full max-w-sm bg-card rounded-t-3xl sm:rounded-3xl p-5 space-y-3 animate-in" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-lg font-semibold">End session early?</h3>
+              <button onClick={() => setShowEndEarly(false)} className="p-1.5 rounded-full hover:bg-secondary"><X className="w-5 h-5" /></button>
+            </div>
+            <p className="text-sm text-muted-foreground">How would you like to record this practice session?</p>
+            <button onClick={() => complete(false)} disabled={completing} className="btn-primary w-full">
+              <Check className="w-4 h-4" /> Mark complete
+            </button>
+            <button onClick={() => complete(true)} disabled={completing} className="btn-ghost w-full">
+              <Clock className="w-4 h-4" /> Partially complete
+            </button>
+            <button onClick={() => { setShowEndEarly(false); onBack(); }} className="btn-ghost w-full text-muted-foreground">
+              Cancel practice
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
