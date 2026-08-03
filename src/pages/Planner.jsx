@@ -178,6 +178,28 @@ export default function Planner() {
     load();
   };
 
+  const deletePiece = async (piece) => {
+    if (!confirm(`Delete "${piece.title}" and its sections? This removes it from your plan everywhere.`)) return;
+    await base44.entities.Piece.delete(piece.id).catch(() => {});
+    await Promise.all(
+      sections.filter((s) => s.piece_id === piece.id).map((s) => base44.entities.Section.delete(s.id).catch(() => {})),
+    );
+    await base44.entities.PracticeTask.deleteMany({ piece_id: piece.id }).catch(() => {});
+    load();
+  };
+
+  const deleteEvent = async (event) => {
+    if (!confirm(`Remove this event: "${event.title}"?`)) return;
+    if (event.sourceType === 'goal') {
+      await base44.entities.Goal.delete(event.sourceId).catch(() => {});
+    } else if (event.sourceType === 'piece') {
+      // Clear the piece's performance date so it drops out of the events list
+      // without deleting the piece itself from the repertoire.
+      await base44.entities.Piece.update(event.sourceId, { performance_date: null }).catch(() => {});
+    }
+    load();
+  };
+
   const upcomingEvents = getUpcomingEvents(pieces, goals);
 
   return (
@@ -253,9 +275,9 @@ export default function Planner() {
           const tint = PIECE_TINTS[idx % PIECE_TINTS.length];
           return (
             <div key={p.id} className="card overflow-hidden">
-              <button
+              <div
                 onClick={() => setExpanded(isOpen ? null : p.id)}
-                className="w-full flex items-center gap-3 p-4 text-left active:bg-secondary/50 transition"
+                className="w-full flex items-center gap-3 p-4 text-left active:bg-secondary/50 transition cursor-pointer"
               >
                 <span className={`grid place-items-center w-11 h-11 rounded-xl ${tint}`}>
                   <Music2 className="w-5 h-5" />
@@ -266,8 +288,15 @@ export default function Planner() {
                     {p.composer || '—'}{p.key_signature ? ` · ${p.key_signature}` : ''}
                   </p>
                 </div>
+                <button
+                  onClick={(e) => { e.stopPropagation(); deletePiece(p); }}
+                  className="p-1.5 text-muted-foreground hover:text-destructive flex-shrink-0"
+                  aria-label="Delete piece"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
                 {isOpen ? <ChevronDown className="w-5 h-5 text-muted-foreground" /> : <ChevronRight className="w-5 h-5 text-muted-foreground" />}
-              </button>
+              </div>
               {isOpen && (
                 <div className="px-4 pb-4 space-y-2.5">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -352,6 +381,13 @@ export default function Planner() {
                     {dl === 0 ? 'Today' : `in ${dl} day${dl === 1 ? '' : 's'}`}
                   </span>
                 )}
+                <button
+                  onClick={() => deleteEvent(e)}
+                  className="p-1.5 text-muted-foreground hover:text-destructive flex-shrink-0"
+                  aria-label="Remove event"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
             );
           })

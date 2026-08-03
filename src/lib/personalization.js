@@ -182,12 +182,12 @@ export function getUpcomingEvents(pieces, goals) {
   const events = [];
   for (const p of pieces || []) {
     if (p.goal && p.goal !== 'Personal Learning' && p.performance_date) {
-      events.push({ title: p.title, date: p.performance_date, type: p.goal });
+      events.push({ title: p.title, date: p.performance_date, type: p.goal, sourceId: p.id, sourceType: 'piece' });
     }
   }
   for (const g of goals || []) {
     if (g.status !== 'completed' && g.target_date) {
-      events.push({ title: g.title, date: g.target_date, type: g.type });
+      events.push({ title: g.title, date: g.target_date, type: g.type, sourceId: g.id, sourceType: 'goal' });
     }
   }
   // Dedupe by title + date so a piece and a matching Goal record (e.g. from
