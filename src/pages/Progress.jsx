@@ -5,7 +5,6 @@ import { BarChart, Bar, XAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import {
   calculateStreak, formatMinutes, relativeDay, formatDate, scoreColor,
 } from '@/lib/practiceUtils';
-import ReflectionForm from '@/components/ReflectionForm';
 
 export default function Progress() {
   const [loading, setLoading] = useState(true);
@@ -14,7 +13,6 @@ export default function Progress() {
   const [pieces, setPieces] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [goals, setGoals] = useState([]);
-  const [showReflect, setShowReflect] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -58,9 +56,6 @@ export default function Progress() {
           <h1 className="font-display text-2xl font-semibold">Your progress</h1>
           <p className="text-sm text-muted-foreground">Growth you can hear and feel.</p>
         </div>
-        <button onClick={() => setShowReflect(true)} className="btn-ghost text-sm px-3 py-2">
-          <BookOpen className="w-4 h-4" /> Reflect
-        </button>
       </div>
 
       {/* Stats grid */}
@@ -187,16 +182,6 @@ export default function Progress() {
         )}
       </section>
 
-      {showReflect && (
-        <ReflectionForm
-          onSubmit={async (data) => {
-            await base44.entities.Reflection.create({ ...data, practice_date: new Date().toISOString().split('T')[0] });
-            setReflections((prev) => [{ ...data, practice_date: new Date().toISOString().split('T')[0], id: 'temp' + Date.now() }, ...prev]);
-            setShowReflect(false);
-          }}
-          onCancel={() => setShowReflect(false)}
-        />
-      )}
     </div>
   );
 }
