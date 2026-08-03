@@ -178,11 +178,19 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
 
       // Natural progression: advance through the section list as completions
       // accumulate. Reflection difficulty can hold or skip a step.
-      let idx = (completions[p.id] || 0) % secs.length;
+      const pieceCompl = completions[p.id] || 0;
+      let idx = pieceCompl % secs.length;
       if (ref?.difficulty === 'needs_work' && idx > 0) {
         idx = idx - 1; // hold on the previous section for another pass
       } else if (ref?.difficulty === 'easy') {
         idx = (idx + 1) % secs.length; // skip ahead — ready for the next challenge
+      }
+      // Once every section has been practiced at least once and the latest
+      // reflection isn't asking for more work, shift to polishing /
+      // run-throughs instead of repeating the same completed section.
+      if (pieceCompl >= secs.length && ref?.difficulty !== 'needs_work') {
+        candidates.push(makeRunThrough(p, rec, ref));
+        return;
       }
       const sec = secs[idx];
       const sRec = recordingTrend(p.id, sec.id, recordings) || rec;

@@ -211,6 +211,28 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
               piece_id: task.piece_id,
               piece_title: task.piece_title,
             });
+            // Adapt the practiced section's priority from the reflection so the
+            // adaptive planner visibly responds to the student's progress.
+            if (task.section_id && data.difficulty) {
+              try {
+                const sec = await base44.entities.Section.get(task.section_id);
+                if (sec) {
+                  let priority = sec.priority || 'medium';
+                  let needsMore = !!sec.needs_more_practice;
+                  if (data.difficulty === 'needs_work') {
+                    priority = 'high';
+                    needsMore = true;
+                  } else if (data.difficulty === 'comfortable') {
+                    priority = priority === 'high' ? 'medium' : priority;
+                    needsMore = false;
+                  } else if (data.difficulty === 'easy') {
+                    priority = priority === 'high' ? 'medium' : priority === 'medium' ? 'low' : priority;
+                    needsMore = false;
+                  }
+                  await base44.entities.Section.update(task.section_id, { priority, needs_more_practice: needsMore });
+                }
+              } catch {}
+            }
             setShowReflection(false);
             onBack();
             onChanged();
