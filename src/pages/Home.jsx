@@ -5,13 +5,13 @@ import { Flame, Mic, ChevronRight, CalendarHeart, Music2, Clock, TrendingUp, Arr
 import {
   todayDateStr, formatMinutes, formatDate, calculateStreak, priorityStyle, statusStyle, statusLabels,
 } from '@/lib/practiceUtils';
-import { mergeWithCachedProfile } from '@/lib/profileCache';
 import { getPersonalization, getUpcomingEvents, EVENT_META, daysUntil } from '@/lib/personalization';
+import { loadPracticeData, buildTodayPlan } from '@/lib/adaptivePlan';
 
 export default function Home() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
-  const [tasks, setTasks] = useState([]);
+  const [todayPlan, setTodayPlan] = useState(null);
   const [pieces, setPieces] = useState([]);
   const [goals, setGoals] = useState([]);
   const [reflections, setReflections] = useState([]);
@@ -20,36 +20,29 @@ export default function Home() {
 
   useEffect(() => {
     (async () => {
-      const today = todayDateStr();
-      const [t, p, g, r, recs] = await Promise.all([
-        base44.entities.PracticeTask.filter({ assigned_date: today }, '-priority'),
-        base44.entities.Piece.list('-created_date', 50),
-        base44.entities.Goal.filter({ status: 'active' }, 'target_date'),
-        base44.entities.Reflection.list('-practice_date', 100),
-        base44.entities.Recording.list('-recorded_date', 100),
-      ]);
-      setTasks(t || []);
-      setPieces(p || []);
-      setGoals(g || []);
-      setReflections(r || []);
-      setRecordings(recs || []);
-      try { setUser(mergeWithCachedProfile(await base44.auth.me())); } catch { setUser(null); }
+      const data = await loadPracticeData();
+      setPieces(data.pieces);
+      setGoals(data.goals);
+      setReflections(data.reflections);
+      setRecordings(data.recordings);
+      setUser(data.profile);
+      setTodayPlan(buildTodayPlan(data));
       setLoading(false);
     })();
   }, []);
 
   const streak = calculateStreak(reflections.map((r) => r.practice_date));
-  const todayTasks = (tasks || []).filter((t) => !t.completed);
-  const doneCount = (tasks || []).filter((t) => t.completed).length;
-  const totalMin = (tasks || []).reduce((s, t) => s + (t.estimated_minutes || 0), 0);
+  const todayTasks = todayPlan?.remaining || [];
+  const doneCount = todayPlan?.done?.length || 0;
+  const totalMin = todayPlan?.totalMin || 0;
   const upcomingEvents = getUpcomingEvents(pieces, goals);
-  const personalization = getPersonalization(user, goals, pieces);
+  const personalization = todayPlan?.personalization || getPersonalization(user, goals, pieces);
 
   if (loading) {
     return <LoadingScreen />;
   }
 
-  const isEmpty = pieces.length === 0 && tasks.length === 0 && reflections.length === 0 && recordings.length === 0 && goals.length === 0;
+  const isEmpty = pieces.length === 0 && (!todayPlan || todayPlan.items.length === 0) && reflections.length === 0 && recordings.length === 0 && goals.length === 0;
 
   return (
     <div className="space-y-6 pt-2 animate-in">
@@ -231,7 +224,7 @@ function TaskRow({ task }) {
         <p className="font-semibold text-sm truncate">{task.title}</p>
         {task.focus && <p className="text-xs text-muted-foreground truncate">Focus: {task.focus}</p>}
       </div>
-      <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">{task.estimated_minutes}m</span>
+      <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">{task.minutes ?? task.estimated_minutes}m</span>
     </div>
   );
 }

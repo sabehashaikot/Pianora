@@ -11,32 +11,86 @@ function pieceWeight(p) {
   return { performance_ready: 4, learning: 3, in_progress: 2, polished: 2 }[p.status] || 2;
 }
 
-function buildPool(pieces, sections, personalization) {
+// --- Progress-aware weighting (recordings + reflections) --------------------
+
+function recordingTrend(pieceId, sectionId, recordings) {
+  const recs = (recordings || []).filter((r) => r.piece_id === pieceId && (!sectionId || r.section_id === sectionId));
+  if (!recs.length) return null;
+  const avg = recs.reduce((s, r) => s + (r.overall_score || 0), 0) / recs.length;
+  return { avg, count: recs.length };
+}
+
+function reflectionFocus(pieceId, reflections) {
+  const refs = (reflections || []).filter((r) => r.piece_id === pieceId);
+  if (!refs.length) return null;
+  return refs[0]; // list is sorted -created_date → newest first
+}
+
+// Adjusts weight + focus text based on recording scores and the latest
+// self-reflection. Struggling passages get boosted; confident ones shift
+// toward expression and run-throughs so the plan keeps learning from progress.
+function applyProgress(weight, focus, rec, ref) {
+  let w = weight;
+  let f = focus;
+  if (rec) {
+    if (rec.avg < 60) {
+      w *= 1.4;
+      f = `${f} · recordings show this passage still needs work (${Math.round(rec.avg)}/100)`;
+    } else if (rec.avg >= 82) {
+      w *= 0.7;
+      f = `${f} · recordings sound solid — shift toward expression & full run-throughs`;
+    }
+  }
+  if (ref) {
+    const text = `${ref.difficult_part || ''} ${ref.improved_part || ''} ${ref.focus_next || ''}`.toLowerCase();
+    if (/rhythm|timing|tempo|uneven|rush|steady/.test(text)) {
+      w *= 1.15;
+      f = `${f} · recent reflection flagged rhythm — work with a metronome`;
+    } else if (/confident|solid|easy|comfortable|master|fluent/.test(text)) {
+      w *= 0.85;
+      f = `${f} · feeling confident — move toward performance simulations`;
+    }
+  }
+  return { w, f };
+}
+
+function buildPool(pieces, sections, personalization, recordings, reflections) {
   const pool = [];
   pieces.forEach((p) => {
     const secs = sections.filter((s) => s.piece_id === p.id);
+    const rec = recordingTrend(p.id, null, recordings);
+    const ref = reflectionFocus(p.id, reflections);
     if (secs.length === 0) {
+      let w = pieceWeight(p);
+      let f = p.teacher_notes || 'Polishing & musicality — aim for one expressive full pass.';
+      ({ w, f } = applyProgress(w, f, rec, ref));
       pool.push({
         key: p.id,
         piece_id: p.id,
         piece_title: p.title,
         section_id: null,
         title: `Run-through · ${p.title}`,
-        focus: p.teacher_notes || 'Polishing & musicality — aim for one expressive full pass.',
+        focus: f,
         minutes: 10 + (p.difficulty || 2) * 3,
-        weight: pieceWeight(p),
+        weight: w,
+        priority: p.priority || 'medium',
       });
     } else {
       secs.forEach((s) => {
+        let w = sectionWeight(s);
+        let f = s.focus || s.teacher_notes || p.teacher_notes || `Practice ${s.name} slowly and evenly.`;
+        const sRec = recordingTrend(p.id, s.id, recordings) || rec;
+        ({ w, f } = applyProgress(w, f, sRec, ref));
         pool.push({
           key: s.id,
           piece_id: p.id,
           piece_title: p.title,
           section_id: s.id,
           title: s.name,
-          focus: s.focus || s.teacher_notes || p.teacher_notes || `Practice ${s.name} slowly and evenly.`,
+          focus: f,
           minutes: 5 + (s.difficulty || 2) * 3,
-          weight: sectionWeight(s),
+          weight: w,
+          priority: s.priority || 'medium',
         });
       });
     }
@@ -54,11 +108,11 @@ const SLOTS_BY_MINUTES = {
 };
 
 // Returns { [isoDate]: { items: [...], isLesson: boolean } }
-export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization) {
+export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization, recordings) {
   const today = todayDateStr();
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const weekSet = new Set(days);
-  const pool = buildPool(pieces, sections, personalization);
+  const pool = buildPool(pieces, sections, personalization, recordings, reflections);
   const practiceSet = Array.isArray(practiceDays) && practiceDays.length ? new Set(practiceDays) : null;
   const baseSlots = SLOTS_BY_MINUTES[dailyMinutes] || 3;
 

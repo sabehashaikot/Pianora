@@ -4,51 +4,40 @@ import { base44 } from '@/api/base44Client';
 import { Check, Clock, Mic, StickyNote, ChevronLeft, Play, Pause, RotateCcw, Flag, Piano } from 'lucide-react';
 import { todayDateStr, priorityStyle, formatDuration } from '@/lib/practiceUtils';
 import ReflectionForm from '@/components/ReflectionForm';
-import { getPersonalization, getUpcomingEvents, EVENT_META } from '@/lib/personalization';
-import { mergeWithCachedProfile } from '@/lib/profileCache';
+import { EVENT_META } from '@/lib/personalization';
+import { loadPracticeData, buildTodayPlan } from '@/lib/adaptivePlan';
 
 export default function PracticeMode() {
   const [loading, setLoading] = useState(true);
-  const [tasks, setTasks] = useState([]);
-  const [pieces, setPieces] = useState([]);
-  const [goals, setGoals] = useState([]);
-  const [user, setUser] = useState(null);
+  const [plan, setPlan] = useState(null);
   const [activeId, setActiveId] = useState(null);
   const navigate = useNavigate();
 
   const load = async () => {
-    const [today, p, g, me] = await Promise.all([
-      base44.entities.PracticeTask.filter({ assigned_date: todayDateStr() }, '-priority'),
-      base44.entities.Piece.list(),
-      base44.entities.Goal.filter({ status: 'active' }, 'target_date'),
-      base44.auth.me().catch(() => null),
-    ]);
-    setTasks(today || []);
-    setPieces(p || []);
-    setGoals(g || []);
-    setUser(me ? mergeWithCachedProfile(me) : null);
+    const data = await loadPracticeData();
+    setPlan(buildTodayPlan(data));
     setLoading(false);
   };
 
   useEffect(() => { load(); }, []);
 
-  const active = tasks.find((t) => t.id === activeId);
-
   if (loading) {
     return <div className="pt-20 flex justify-center"><div className="w-8 h-8 border-4 border-secondary border-t-primary rounded-full animate-spin" /></div>;
   }
+
+  const items = plan?.items || [];
+  const active = items.find((i) => i.key === activeId);
 
   if (active) {
     return <PracticeWorkspace task={active} onBack={() => setActiveId(null)} onChanged={load} navigate={navigate} />;
   }
 
-  const remaining = tasks.filter((t) => !t.completed);
-  const done = tasks.filter((t) => t.completed);
-  const totalMin = tasks.reduce((s, t) => s + (t.estimated_minutes || 0), 0);
-
-  const hasPlan = pieces.length > 0 || tasks.length > 0;
-  const hasTasksToday = tasks.length > 0;
-  const personalization = getPersonalization(user, goals, pieces);
+  const remaining = plan?.remaining || [];
+  const done = plan?.done || [];
+  const totalMin = plan?.totalMin || 0;
+  const hasPlan = plan?.hasPlan;
+  const hasTasksToday = items.length > 0;
+  const personalization = plan?.personalization;
 
   if (!hasPlan) {
     return (
@@ -69,7 +58,7 @@ export default function PracticeMode() {
             <ol className="space-y-2 text-sm text-foreground/90">
               <li className="flex gap-2"><span className="font-semibold text-primary">1.</span> Go to the <span className="font-semibold">Planner</span>.</li>
               <li className="flex gap-2"><span className="font-semibold text-primary">2.</span> Add your first piano piece and lesson notes.</li>
-              <li className="flex gap-2"><span className="font-semibold text-primary">3.</span> Generate your weekly practice plan.</li>
+              <li className="flex gap-2"><span className="font-semibold text-primary">3.</span> Cadence builds your weekly practice plan automatically.</li>
               <li className="flex gap-2"><span className="font-semibold text-primary">4.</span> Return here to begin today's practice session.</li>
             </ol>
           </div>
@@ -90,7 +79,7 @@ export default function PracticeMode() {
         </p>
       </div>
 
-      {personalization.nearestEvent && (
+      {personalization?.nearestEvent && (
         <div className="card p-4 bg-gradient-to-br from-primary/8 to-transparent">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-lg">{(EVENT_META[personalization.nearestEvent.type] || {}).emoji || '🎯'}</span>
@@ -111,7 +100,7 @@ export default function PracticeMode() {
           </div>
           <p className="font-display text-lg font-semibold">No practice scheduled for today</p>
           <p className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto">
-            You have pieces in your repertoire but nothing planned today. Head to the Planner to generate today's practice plan.
+            Enjoy a rest day, or head to the Planner to review your repertoire and upcoming events.
           </p>
           <button onClick={() => navigate('/planner')} className="btn-primary mt-5 w-full max-w-xs mx-auto">
             Go to Planner <ChevronLeft className="w-4 h-4 rotate-180" />
@@ -134,12 +123,13 @@ export default function PracticeMode() {
 
       <div className="space-y-2.5">
         {remaining.map((t) => (
-          <button key={t.id} onClick={() => setActiveId(t.id)} className="card p-4 flex items-center gap-3 w-full text-left active:scale-[0.98] transition">
+          <button key={t.key} onClick={() => setActiveId(t.key)} className="card p-4 flex items-center gap-3 w-full text-left active:scale-[0.98] transition">
             <span className={`pill border ${priorityStyle[t.priority]}`}>{t.priority}</span>
             <div className="flex-1 min-w-0">
               <p className="font-semibold text-sm truncate">{t.title}</p>
-              {t.focus && <p className="text-xs text-muted-foreground truncate">Focus: {t.focus}</p>}
-              <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1"><Clock className="w-3 h-3" /> {t.estimated_minutes} min</p>
+              {t.piece_title && <p className="text-xs text-muted-foreground truncate">{t.piece_title}</p>}
+              {t.focus && <p className="text-xs text-muted-foreground truncate">{t.focus}</p>}
+              <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1"><Clock className="w-3 h-3" /> {t.minutes} min</p>
             </div>
             <ChevronLeft className="w-5 h-5 text-muted-foreground rotate-180" />
           </button>
@@ -151,7 +141,7 @@ export default function PracticeMode() {
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Completed</p>
           <div className="space-y-2">
             {done.map((t) => (
-              <div key={t.id} className="card p-3.5 flex items-center gap-3 opacity-70">
+              <div key={t.key} className="card p-3.5 flex items-center gap-3 opacity-70">
                 <span className="grid place-items-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-600"><Check className="w-4 h-4" /></span>
                 <p className="text-sm line-through flex-1 truncate">{t.title}</p>
               </div>
@@ -181,9 +171,27 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
 
   const complete = async () => {
     setCompleting(true);
-    await base44.entities.PracticeTask.update(task.id, { completed: true, completed_date: new Date().toISOString() });
+    // Persist completion so history + streaks track. If the plan item already
+    // has a persisted record, mark it done; otherwise create one on the fly.
+    if (task.persistedId) {
+      await base44.entities.PracticeTask.update(task.persistedId, { completed: true, completed_date: new Date().toISOString() });
+    } else {
+      await base44.entities.PracticeTask.create({
+        title: task.title,
+        piece_id: task.piece_id || null,
+        piece_title: task.piece_title || null,
+        section_id: task.section_id || null,
+        focus: task.focus || '',
+        assigned_date: todayDateStr(),
+        estimated_minutes: task.minutes || 10,
+        priority: task.priority || 'medium',
+        type: task.piece_id ? 'piece' : 'technique',
+        completed: true,
+        completed_date: new Date().toISOString(),
+      });
+    }
     if (task.section_id) {
-      const sec = await base44.entities.Section.get(task.section_id);
+      const sec = await base44.entities.Section.get(task.section_id).catch(() => null);
       if (sec) await base44.entities.Section.update(task.section_id, { times_practiced: (sec.times_practiced || 0) + 1 });
     }
     setCompleting(false);
@@ -222,16 +230,17 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
       <div className="card p-5 bg-gradient-to-br from-primary/5 to-transparent">
         <div className="flex items-center gap-2 mb-2">
           <span className={`pill border ${priorityStyle[task.priority]}`}>{task.priority}</span>
-          <span className="pill bg-secondary text-secondary-foreground capitalize">{task.type.replace('_', '-')}</span>
+          <span className="pill bg-secondary text-secondary-foreground capitalize">{task.type}</span>
         </div>
         <h2 className="font-display text-xl font-semibold leading-tight">{task.title}</h2>
-        {task.focus && <p className="text-sm text-muted-foreground mt-1">Focus: {task.focus}</p>}
+        {task.piece_title && <p className="text-xs text-muted-foreground mt-0.5">{task.piece_title}</p>}
+        {task.focus && <p className="text-sm text-muted-foreground mt-1">{task.focus}</p>}
       </div>
 
       {/* Timer */}
       <div className="card p-6 text-center">
         <div className="font-display text-5xl font-semibold tabular-nums">{formatDuration(seconds)}</div>
-        <p className="text-xs text-muted-foreground mt-1">of {task.estimated_minutes} min target</p>
+        <p className="text-xs text-muted-foreground mt-1">of {task.minutes} min target</p>
         <div className="flex items-center justify-center gap-3 mt-5">
           <button onClick={() => setRunning((r) => !r)} className="btn-primary px-6">
             {running ? <><Pause className="w-4 h-4" /> Pause</> : <><Play className="w-4 h-4" /> Start</>}
@@ -243,13 +252,13 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
       </div>
 
       {/* Teacher notes */}
-      {(task.teacher_reminder || task.focus) && (
+      {task.focus && (
         <div className="card p-4">
           <div className="flex items-center gap-2 mb-2">
             <StickyNote className="w-4 h-4 text-accent" />
-            <h3 className="font-semibold text-sm">Teacher reminder</h3>
+            <h3 className="font-semibold text-sm">Focus for this session</h3>
           </div>
-          <p className="text-sm text-foreground/80">{task.teacher_reminder || task.focus || 'Practice slowly and listen carefully.'}</p>
+          <p className="text-sm text-foreground/80">{task.focus}</p>
         </div>
       )}
 

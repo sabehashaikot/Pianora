@@ -22,6 +22,7 @@ export default function Planner() {
   const [reflections, setReflections] = useState([]);
   const [goals, setGoals] = useState([]);
   const [events, setEvents] = useState([]);
+  const [recordings, setRecordings] = useState([]);
   const [lessonDay, setLessonDay] = useState(null);
   const [practiceDays, setPracticeDays] = useState([]);
   const [dailyMinutes, setDailyMinutes] = useState('');
@@ -37,13 +38,14 @@ export default function Planner() {
   const [selectedDay, setSelectedDay] = useState(today);
 
   const load = async () => {
-    const [p, s, t, r, g, e] = await Promise.all([
+    const [p, s, t, r, g, e, recs] = await Promise.all([
       base44.entities.Piece.list('-created_date', 100),
       base44.entities.Section.list('-created_date', 200),
       base44.entities.PracticeTask.list('-assigned_date', 300),
       base44.entities.Reflection.list('-created_date', 200),
       base44.entities.Goal.list('-created_date', 100),
       base44.entities.CommunityEvent.list('date', 50),
+      base44.entities.Recording.list('-recorded_date', 100),
     ]);
     setPieces(p || []);
     setSections(s || []);
@@ -51,6 +53,7 @@ export default function Planner() {
     setReflections(r || []);
     setGoals(g || []);
     setEvents(e || []);
+    setRecordings(recs || []);
     const me = mergeWithCachedProfile(await base44.auth.me().catch(() => null));
     setUserProfile(me);
     if (me?.lesson_day) setLessonDay(me.lesson_day);
@@ -68,7 +71,7 @@ export default function Planner() {
   const recommendations = buildRecommendations(pieces, sections, personalization);
 
   // Smart week plan: seeds every day from lesson notes + lesson day, adapts to practice
-  const weekPlan = buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization);
+  const weekPlan = buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization, recordings);
 
   const dayInfo = {};
   for (let i = 0; i < 7; i++) {
