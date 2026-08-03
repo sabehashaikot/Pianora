@@ -154,7 +154,8 @@ export default function PracticeMode() {
 }
 
 function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
-  const [seconds, setSeconds] = useState(0);
+  const targetSeconds = (task.minutes || 10) * 60;
+  const [seconds, setSeconds] = useState(targetSeconds);
   const [running, setRunning] = useState(false);
   const [showReflection, setShowReflection] = useState(false);
   const [completing, setCompleting] = useState(false);
@@ -162,7 +163,16 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
 
   useEffect(() => {
     if (running) {
-      timerRef.current = setInterval(() => setSeconds((s) => s + 1), 1000);
+      timerRef.current = setInterval(() => {
+        setSeconds((s) => {
+          if (s <= 1) {
+            clearInterval(timerRef.current);
+            setRunning(false);
+            return 0;
+          }
+          return s - 1;
+        });
+      }, 1000);
     } else {
       clearInterval(timerRef.current);
     }
@@ -203,7 +213,7 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
       <div className="space-y-4 pt-2 animate-in">
         <ReflectionForm
           pieceTitle={task.piece_title || task.title}
-          defaultMinutes={Math.max(1, Math.round(seconds / 60))}
+          defaultMinutes={Math.max(1, Math.round((targetSeconds - seconds) / 60))}
           onSubmit={async (data) => {
             await base44.entities.Reflection.create({
               ...data,
@@ -262,12 +272,14 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
       {/* Timer */}
       <div className="card p-6 text-center">
         <div className="font-display text-5xl font-semibold tabular-nums">{formatDuration(seconds)}</div>
-        <p className="text-xs text-muted-foreground mt-1">of {task.minutes} min target</p>
+        <p className="text-xs text-muted-foreground mt-1">
+          {seconds === 0 ? "Time's up — nice work!" : `of ${task.minutes} min target`}
+        </p>
         <div className="flex items-center justify-center gap-3 mt-5">
-          <button onClick={() => setRunning((r) => !r)} className="btn-primary px-6">
+          <button onClick={() => setRunning((r) => !r)} disabled={seconds === 0} className="btn-primary px-6 disabled:opacity-50">
             {running ? <><Pause className="w-4 h-4" /> Pause</> : <><Play className="w-4 h-4" /> Start</>}
           </button>
-          <button onClick={() => { setSeconds(0); setRunning(false); }} className="btn-ghost">
+          <button onClick={() => { setSeconds(targetSeconds); setRunning(false); }} className="btn-ghost">
             <RotateCcw className="w-4 h-4" /> Reset
           </button>
         </div>
