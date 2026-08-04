@@ -5,9 +5,6 @@ import { Loader2, ArrowRight } from "lucide-react";
 import AuthShell from "@/components/AuthShell";
 import GoogleIcon from "@/components/GoogleIcon";
 import { safeReturnTo } from "@/lib/authReturnTo";
-import PracticeSetup from "@/components/onboarding/PracticeSetup";
-import { todayDateStr } from "@/lib/practiceUtils";
-import { seedTodayPracticeTasks } from "@/lib/seedInitialPlan";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 const YEARS_OPTIONS = ["Less than 1 year", "1–2 years", "3–5 years", "6–8 years", "9+ years"];
@@ -27,7 +24,7 @@ export default function Register() {
   const [username, setUsername] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [step, setStep] = useState("account"); // account | verify | profile | practice
+  const [step, setStep] = useState("account"); // account | verify | profile
   const [otpCode, setOtpCode] = useState("");
   const [profile, setProfile] = useState({
     grade: 6,
@@ -39,7 +36,6 @@ export default function Register() {
     practice_days: ["Monday", "Wednesday", "Friday"],
     primary_goal: "",
   });
-  const [creating, setCreating] = useState(false);
   // On first visit we redirect to ?clear_access_token=true so app-params.js
   // strips any stale token from localStorage at module load. This prevents
   // the SDK client from using a previous user's token during registration.
@@ -123,7 +119,7 @@ export default function Register() {
 
   const handleGoogle = () => base44.auth.loginWithProvider("google", returnTo);
 
-  const handleProfileContinue = () => {
+  const handleProfileContinue = async () => {
     setError("");
     if (!profile.primary_goal) {
       setError("Please choose your primary goal");
@@ -133,17 +129,11 @@ export default function Register() {
       setError("Please select your lesson day");
       return;
     }
-    setStep("practice");
-  };
-
-  const handleCreatePlan = async (pieces) => {
-    setError("");
-    setCreating(true);
+    setLoading(true);
     try {
       const savedUsername = username || (() => {
         try { return sessionStorage.getItem('cadence_reg_username') || ''; } catch { return ''; }
       })();
-      // Save the onboarding profile so the app can personalize the plan.
       await base44.auth.updateMe({
         username: savedUsername,
         grade: Number(profile.grade),
@@ -155,28 +145,6 @@ export default function Register() {
         practice_days: profile.practice_days || [],
         primary_goal: profile.primary_goal,
       });
-      const createdPieces = [];
-      // Create the pieces the student is currently practicing. Each piece
-      // stores its own goal + performance_date, so the piece is the single
-      // source of truth for its upcoming event — no separate Goal record is
-      // created (that was duplicating every event in Goals & Events).
-      for (const piece of pieces) {
-        const created = await base44.entities.Piece.create({
-          title: piece.title.trim(),
-          composer: piece.composer?.trim() || null,
-          priority: piece.priority,
-          goal: piece.goal || "Personal Learning",
-          performance_date: piece.performance_date || null,
-          status: "learning",
-          difficulty: 3,
-          started_date: todayDateStr(),
-        });
-        createdPieces.push(created);
-      }
-      const createdGoals = [];
-      // Persist today's initial practice tasks so Practice Mode shows the
-      // first personalized plan instead of an empty "All done" screen.
-      await seedTodayPracticeTasks(profile, createdPieces, [], createdGoals);
       const freshMe = await base44.auth.me().catch(() => null);
       if (freshMe) {
         try { sessionStorage.setItem('cadence_profile_cache', JSON.stringify(freshMe)); } catch {}
@@ -184,12 +152,10 @@ export default function Register() {
       try { sessionStorage.removeItem('cadence_reg_username'); } catch {}
       try { sessionStorage.removeItem('cadence_reg_password'); } catch {}
       try { sessionStorage.removeItem('cadence_reg_email'); } catch {}
-      // Hold the "creating" state long enough for the tailoring message to feel real.
-      await new Promise((r) => setTimeout(r, 2500));
       window.location.href = returnTo;
     } catch (err) {
-      setCreating(false);
-      setError(err.message || "Could not create your plan");
+      setLoading(false);
+      setError(err.message || "Could not save your profile");
     }
   };
 
@@ -381,17 +347,6 @@ export default function Register() {
           </button>
         </div>
       </AuthShell>
-    );
-  }
-
-  if (step === "practice") {
-    return (
-      <PracticeSetup
-        creating={creating}
-        error={error}
-        onBack={() => { setError(""); setStep("profile"); }}
-        onCreatePlan={handleCreatePlan}
-      />
     );
   }
 

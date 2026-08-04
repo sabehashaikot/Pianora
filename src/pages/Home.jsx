@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { Flame, Mic, ChevronRight, Music2, Clock, ArrowRight, Target, Sparkles } from 'lucide-react';
+import { Flame, Mic, ChevronRight, Music2, Clock, ArrowRight, Target, Sparkles, Plus } from 'lucide-react';
 import {
   todayDateStr, formatMinutes, formatDate, calculateStreak, priorityStyle,
 } from '@/lib/practiceUtils';
@@ -48,15 +48,18 @@ export default function Home() {
     <div className="space-y-6 pt-2 animate-in">
       <section>
         {isEmpty ? (
-          <>
-            <p className="text-sm text-muted-foreground">{formatDate(todayDateStr(), { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-            <h1 className="font-display text-[28px] font-semibold leading-tight">
-              Welcome to <span className="gradient-text">Cadence</span>!
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              {(user?.username || user?.full_name) ? `${(user?.username || user?.full_name).split(' ')[0]}, your` : 'Your'} practice companion is ready. Add your first piece in the Planner to get started.
+          <div className="card p-6 bg-gradient-to-br from-primary/8 to-transparent">
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-2xl">🎹</span>
+              <h1 className="font-display text-2xl font-semibold">Welcome to Cadence!</h1>
+            </div>
+            <p className="text-sm text-muted-foreground mb-4">
+              Let's build your personalized practice plan. To get started, add your first piece.
             </p>
-          </>
+            <Link to="/planner?action=addPiece" className="btn-primary w-full">
+              <Plus className="w-4 h-4" /> Add First Piece
+            </Link>
+          </div>
         ) : (
           <>
             <p className="text-sm text-muted-foreground">{greeting()}</p>
@@ -67,12 +70,14 @@ export default function Home() {
         )}
       </section>
 
-      {/* Streak + quick stats */}
-      <section className="grid grid-cols-3 gap-3">
-        <StatTile icon={Flame} value={`${streak}`} label="day streak" tone="accent" />
-        <StatTile icon={Clock} value={formatMinutes(totalMin)} label="today" tone="primary" />
-        <StatTile icon={Mic} value={`${recordings.length}`} label="recordings" tone="muted" />
-      </section>
+      {/* Streak + quick stats — hidden for first-time users */}
+      {!isEmpty && (
+        <section className="grid grid-cols-3 gap-3">
+          <StatTile icon={Flame} value={`${streak}`} label="day streak" tone="accent" />
+          <StatTile icon={Clock} value={formatMinutes(totalMin)} label="today" tone="primary" />
+          <StatTile icon={Mic} value={`${recordings.length}`} label="recordings" tone="muted" />
+        </section>
+      )}
 
       {/* Personalized goal insight */}
       {!isEmpty && (

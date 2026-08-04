@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import {
-  Plus, Music2, ChevronDown, ChevronRight, Trash2, Lightbulb, X, Sparkles, Target,
+  Plus, Music2, ChevronDown, ChevronRight, Trash2, Lightbulb, X, Sparkles, Target, Loader2,
 } from 'lucide-react';
 import {
   todayDateStr, addDays, statusStyle, statusLabels, formatDate, priorityStyle,
@@ -10,6 +10,7 @@ import { mergeWithCachedProfile } from '@/lib/profileCache';
 import WeekCalendar from '@/components/planner/WeekCalendar';
 import DayPlan from '@/components/planner/DayPlan';
 import { buildWeekPlan } from '@/lib/weekPlan';
+import { seedInitialWeekPlan } from '@/lib/seedInitialPlan';
 import { getPersonalization, getUpcomingEvents, EVENT_META, daysUntil } from '@/lib/personalization';
 
 const PIECE_TINTS = ['bg-violet-100 text-violet-700', 'bg-orange-100 text-orange-700', 'bg-teal-100 text-teal-700'];
@@ -31,6 +32,7 @@ export default function Planner() {
   const [addingSectionFor, setAddingSectionFor] = useState(null);
   const [showAddGoal, setShowAddGoal] = useState(false);
   const [addingTaskFor, setAddingTaskFor] = useState(null);
+  const [generating, setGenerating] = useState(false);
 
   const today = todayDateStr();
   const [ty, tm, tdd] = today.split('-').map(Number);
@@ -60,9 +62,16 @@ export default function Planner() {
     if (Array.isArray(me?.practice_days)) setPracticeDays(me.practice_days);
     if (me?.daily_practice_minutes) setDailyMinutes(me.daily_practice_minutes);
     setLoading(false);
+    return { pieces: p || [], sections: s || [], tasks: t || [], reflections: r || [], goals: g || [], events: e || [], recordings: recs || [], profile: me };
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('action') === 'addPiece') {
+      setShowAddPiece(true);
+    }
+  }, []);
 
   const [userProfile, setUserProfile] = useState(null);
   const personalization = getPersonalization(userProfile, goals, pieces);
@@ -168,6 +177,19 @@ export default function Planner() {
       });
     }
     load();
+  };
+
+  const handleFirstPieceSaved = async () => {
+    setGenerating(true);
+    try {
+      const data = await load();
+      await seedInitialWeekPlan(data.profile, data.pieces, data.sections, data.goals);
+    } catch (err) {
+      console.error('Failed to generate plan:', err);
+    } finally {
+      setGenerating(false);
+      await load();
+    }
   };
 
   const togglePause = async (piece) => {
@@ -409,13 +431,22 @@ export default function Planner() {
         )}
       </section>
 
-      {showAddPiece && <AddPieceModal onClose={() => setShowAddPiece(false)} onSaved={() => { setShowAddPiece(false); load(); }} />}
+      {showAddPiece && <AddPieceModal isFirstPiece={pieces.length === 0} onClose={() => setShowAddPiece(false)} onSaved={(wasFirst) => { setShowAddPiece(false); if (wasFirst) handleFirstPieceSaved(); else load(); }} />}
       {addingSectionFor && (
         <AddSectionModal piece={addingSectionFor} onClose={() => setAddingSectionFor(null)} onSaved={() => { setAddingSectionFor(null); load(); }} />
       )}
       {showAddGoal && <AddGoalModal onClose={() => setShowAddGoal(false)} onSaved={() => { setShowAddGoal(false); load(); }} />}
       {addingTaskFor && (
         <AddTaskModal date={addingTaskFor} pieces={pieces} onClose={() => setAddingTaskFor(null)} onSaved={() => { setAddingTaskFor(null); load(); }} />
+      )}
+      {generating && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-background/90 backdrop-blur-sm">
+          <div className="flex flex-col items-center text-center px-6">
+            <Loader2 className="w-10 h-10 text-primary animate-spin mb-5" />
+            <h2 className="font-display text-xl font-semibold">Generating your personalized practice plan…</h2>
+            <p className="text-sm text-muted-foreground mt-2">Building your weekly schedule from your pieces, goals, and practice preferences.</p>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -490,7 +521,7 @@ function eventTypeLabel(t) {
   }[t] || t || 'Event';
 }
 
-function AddPieceModal({ onClose, onSaved }) {
+function AddPieceModal({ isFirstPiece, onClose, onSaved }) {
   const [form, setForm] = useState({ title: '', composer: '', key_signature: '', difficulty: 2, status: 'learning', goal: 'Personal Learning', performance_date: '', teacher_notes: '' });
   const [saving, setSaving] = useState(false);
 
@@ -499,7 +530,7 @@ function AddPieceModal({ onClose, onSaved }) {
     setSaving(true);
     await base44.entities.Piece.create({ ...form, difficulty: Number(form.difficulty), started_date: todayDateStr() });
     setSaving(false);
-    onSaved();
+    onSaved(isFirstPiece);
   };
 
   return (
