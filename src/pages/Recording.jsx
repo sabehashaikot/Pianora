@@ -36,26 +36,11 @@ export default function Recording() {
     }
     setAnalyzing(true);
     try {
-      // Client-side audio detection gate: decode the captured audio and
-      // measure its energy. Run the gate, the file upload, and the
-      // previous-recording lookup all in parallel so the decode doesn't
-      // add latency on top of the upload.
+      // Wrap the Blob in a File so the upload has a proper filename/mime —
+      // a bare Blob uploads as an empty file object on the server side.
       const file = new File([blob], `recording-${Date.now()}.webm`, { type: blob.type || 'audio/webm' });
-      const [energy, uploadRes, prevRecs] = await Promise.all([
-        measureAudioEnergy(blob),
-        base44.integrations.Core.UploadFile({ file }),
-        base44.entities.Recording.filter({ piece_id: pieceId }, '-recorded_date', 5),
-      ]);
-      if (energy == null || energy < 0.01) {
-        setNotice(
-          energy == null
-            ? "We couldn't analyze this recording's audio. Try recording again with your microphone enabled."
-            : "We couldn't hear any piano playing in this recording. Try recording again in a quieter space with your piano clearly audible.",
-        );
-        return;
-      }
-      setNotice(null);
-      const { file_url } = uploadRes;
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const prevRecs = await base44.entities.Recording.filter({ piece_id: pieceId }, '-recorded_date', 5);
       const prev = prevRecs && prevRecs[0];
 
       const res = await base44.integrations.Core.InvokeLLM({
@@ -258,33 +243,4 @@ function FeedbackCard({ result }) {
       )}
     </div>
   );
-}
-
-/**
- * Decodes the captured recording and returns its average RMS energy (0–1).
- * Used as a gate so we don't send a silent clip to the AI for feedback.
- * Returns null if the browser can't decode the audio.
- */
-async function measureAudioEnergy(blob) {
-  try {
-    const arrayBuffer = await blob.arrayBuffer();
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return null;
-    const ctx = new Ctx();
-    const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
-    ctx.close?.();
-    // Use the first channel only — plenty for an energy/silence estimate.
-    const data = audioBuffer.getChannelData(0);
-    const step = Math.max(1, Math.floor(data.length / 2000));
-    let sumSquares = 0;
-    let samples = 0;
-    for (let i = 0; i < data.length; i += step) {
-      sumSquares += data[i] * data[i];
-      samples += 1;
-    }
-    if (!samples) return null;
-    return Math.sqrt(sumSquares / samples);
-  } catch {
-    return null;
-  }
 }
