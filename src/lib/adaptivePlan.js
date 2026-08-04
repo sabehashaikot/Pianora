@@ -84,6 +84,7 @@ export function buildTodayPlan(data) {
       key: it.key,
       sugg: it,
       persistedId: match?.id || null,
+      carryOverTaskId: it.carryOverTaskId || null,
       type: it.piece_id ? 'piece' : 'technique',
       title: it.title,
       piece_id: it.piece_id || null,
@@ -107,6 +108,7 @@ export function buildTodayPlan(data) {
     done,
     totalMin,
     personalization,
+    carryOverCount: sel.carryOverCount || 0,
     hasPieces: pieces.length > 0,
     hasPlan: pieces.length > 0 || items.length > 0,
   };

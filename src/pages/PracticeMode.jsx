@@ -93,6 +93,15 @@ export default function PracticeMode() {
         </div>
       )}
 
+      {plan?.carryOverCount > 0 && (
+        <div className="card p-4 flex items-start gap-3 bg-amber-50 border-amber-100">
+          <span className="text-lg flex-shrink-0">⚠️</span>
+          <p className="text-xs text-foreground/80 leading-snug">
+            You didn't finish all of a previous session's practice. We've carried your remaining tasks into today's plan and adjusted the rest of your schedule.
+          </p>
+        </div>
+      )}
+
       {!hasTasksToday && (
         <div className="card p-7 text-center">
           <div className="w-14 h-14 rounded-2xl bg-primary/10 grid place-items-center mx-auto mb-3">
@@ -215,7 +224,15 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
 
   const complete = async (isPartial) => {
     setCompleting(true);
-    if (task.persistedId) {
+    // Carry-over tasks are incomplete tasks from a previous day — mark the
+    // ORIGINAL task complete so it stops carrying forward, rather than
+    // creating a duplicate for today.
+    if (task.carryOverTaskId) {
+      await base44.entities.PracticeTask.update(task.carryOverTaskId, {
+        completed: !isPartial,
+        completed_date: !isPartial ? new Date().toISOString() : null,
+      });
+    } else if (task.persistedId) {
       await base44.entities.PracticeTask.update(task.persistedId, {
         completed: !isPartial,
         completed_date: !isPartial ? new Date().toISOString() : null,

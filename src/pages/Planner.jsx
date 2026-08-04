@@ -144,6 +144,13 @@ export default function Planner() {
         completed: !t.completed,
         completed_date: !t.completed ? selectedDay : null,
       });
+    } else if (item.sugg?.carryOverTaskId) {
+      // Carry-over: mark the ORIGINAL incomplete task complete so it stops
+      // carrying forward, instead of creating a duplicate for today.
+      await base44.entities.PracticeTask.update(item.sugg.carryOverTaskId, {
+        completed: !item.completed,
+        completed_date: !item.completed ? selectedDay : null,
+      });
     } else if (item.sugg) {
       const it = item.sugg;
       await base44.entities.PracticeTask.create({
@@ -257,6 +264,14 @@ export default function Planner() {
       <section className="space-y-3">
         <h2 className="font-display text-lg font-semibold text-primary">This Week</h2>
         <WeekCalendar weekStart={weekStart} selected={selectedDay} onSelect={setSelectedDay} dayInfo={dayInfo} lessonDay={lessonDay} />
+        {selPlan.carryOverCount > 0 && (
+          <div className="card p-3.5 flex items-start gap-3 bg-amber-50 border-amber-100">
+            <span className="text-base flex-shrink-0">⚠️</span>
+            <p className="text-xs text-foreground/80 leading-snug">
+              You didn't finish all of a previous session's practice. We've carried your remaining tasks into this day's plan and adjusted the rest of your schedule.
+            </p>
+          </div>
+        )}
         <DayPlan
           date={selectedDay}
           items={dayItems}

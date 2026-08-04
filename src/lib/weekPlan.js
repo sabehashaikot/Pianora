@@ -25,16 +25,19 @@ function reflectionFocus(pieceId, reflections) {
   return refs[0] || null; // list is sorted -created_date → newest first
 }
 
-// Adjusts weight + focus text based on recording scores and the latest
-// self-reflection. Struggling passages get boosted; confident ones shift
-// toward expression and run-throughs so the plan keeps learning from progress.
+// Adjusts weight, focus text, AND priority based on recording scores and the
+// latest self-reflection. Struggling passages get boosted to high priority;
+// confident ones shift toward expression and lower priority. This makes the
+// reflection's influence immediately visible in the next session's plan.
 function applyProgress(weight, focus, rec, ref) {
   let w = weight;
   let f = focus;
+  let priority = null;
   if (rec) {
     if (rec.avg < 60) {
       w *= 1.4;
       f = `${f} · recordings show this needs work (${Math.round(rec.avg)}/100)`;
+      priority = 'high';
     } else if (rec.avg >= 82) {
       w *= 0.7;
       f = `${f} · recordings sound solid — shift toward expression`;
@@ -43,28 +46,32 @@ function applyProgress(weight, focus, rec, ref) {
   if (ref) {
     if (ref.difficulty === 'needs_work') {
       w *= 1.3;
-      f = `${f} · recent reflection: needs more work`;
+      f = `${f} · ⚠ needs more work — reviewing before moving on`;
+      priority = 'high';
     } else if (ref.difficulty === 'easy') {
       w *= 0.9;
       f = `${f} · felt easy — ready to progress`;
-    } else {
-      const text = `${ref.difficult_part || ''} ${ref.improved_part || ''} ${ref.focus_next || ''}`.toLowerCase();
-      if (/rhythm|timing|tempo|uneven|rush/.test(text)) {
-        w *= 1.15;
-        f = `${f} · reflection flagged rhythm`;
-      } else if (/confident|solid|easy|comfortable|master|fluent/.test(text)) {
-        w *= 0.9;
-      }
+      priority = 'low';
+    } else if (ref.difficulty === 'comfortable') {
+      // comfortable: keep progression as planned, no priority shift
     }
   }
-  return { w, f };
+  return { w, f, priority };
 }
 
 function makeSectionItem(p, s, rec, ref) {
   let w = sectionWeight(s);
   let f = s.focus || s.teacher_notes || p.teacher_notes || `Practice ${s.name} slowly and evenly.`;
-  ({ w, f } = applyProgress(w, f, rec, ref));
-  if (s.needs_more_practice) f = `${f} · flagged for extra practice`;
+  const prog = applyProgress(w, f, rec, ref);
+  w = prog.w;
+  f = prog.f;
+  let priority = s.priority || 'medium';
+  if (prog.priority === 'high') priority = 'high';
+  else if (prog.priority === 'low' && priority === 'high') priority = 'medium';
+  if (s.needs_more_practice) {
+    f = `${f} · flagged for extra practice`;
+    priority = 'high';
+  }
   return {
     key: s.id,
     piece_id: p.id,
@@ -74,14 +81,21 @@ function makeSectionItem(p, s, rec, ref) {
     focus: f,
     minutes: 5 + (s.difficulty || 2) * 3,
     weight: w,
-    priority: s.priority || 'medium',
+    priority,
   };
 }
 
 function makeRunThrough(p, rec, ref) {
   let w = pieceWeight(p);
   let f = p.teacher_notes || 'Polishing & musicality — aim for one expressive full pass.';
-  ({ w, f } = applyProgress(w, f, rec, ref));
+  const prog = applyProgress(w, f, rec, ref);
+  w = prog.w;
+  f = prog.f;
+  // Run-throughs have no section to flag, so the reflection's effect on
+  // priority is applied directly here — needs_work → high, easy → lower.
+  let priority = p.priority || 'medium';
+  if (prog.priority === 'high') priority = 'high';
+  else if (prog.priority === 'low' && priority === 'high') priority = 'medium';
   return {
     key: p.id,
     piece_id: p.id,
@@ -91,7 +105,7 @@ function makeRunThrough(p, rec, ref) {
     focus: f,
     minutes: 10 + (p.difficulty || 2) * 3,
     weight: w,
-    priority: p.priority || 'medium',
+    priority,
   };
 }
 
@@ -105,20 +119,20 @@ const SLOTS_BY_MINUTES = {
 
 /**
  * Builds an adaptive weekly plan that progresses naturally through each
- * piece's sections. Rather than repeating the same section every day, the
- * plan advances to the next section as completions accumulate — so Monday
- * covers "Measures 1–16" and Wednesday moves on to "Measures 17–32".
+ * piece's sections and carries over incomplete tasks from previous days.
  *
- * Progression inputs:
+ * Adaptation inputs:
  *  - Completion history (tasks completed for a piece → advance one step)
- *  - Reflection difficulty (needs_work → hold; easy → skip ahead)
+ *  - Reflection difficulty (needs_work → hold + boost to high; easy → skip ahead)
  *  - Recording scores (low → boost; high → shift to expression)
  *  - Section "needs more practice" flag (hold + boost until cleared)
  *  - Piece priority / paused status / goal phase
+ *  - Incomplete tasks from prior days (carried forward as high-priority items)
  *
  * Past completed sessions are preserved; missed days roll the current
  * section forward automatically. Recordings are optional — the plan works
- * fully without them.
+ * fully without them. The plan is recomputed on every page load so any
+ * change (new piece, new reflection, edited schedule) reshapes it instantly.
  */
 export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization, recordings) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
@@ -156,6 +170,36 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     const isPracticeDay = !practiceSet || practiceSet.has(wdName);
     const slots = adjustedSlots(baseSlots, isPracticeDay, isLesson, personalization);
 
+    // --- Carry-over: incomplete tasks from previous days this week ---------
+    // These are injected as high-priority items so the student finishes them
+    // before new material. We deduplicate by piece+section so a piece with
+    // multiple incomplete tasks only carries forward the most recent one.
+    const carryOverTasks = (tasks || []).filter((t) => {
+      const ad = (t.assigned_date || '').slice(0, 10);
+      return ad < d && ad >= weekStartStr && !t.completed && t.piece_id;
+    });
+    const carrySeen = new Set();
+    const carryOverItems = [];
+    carryOverTasks.forEach((t) => {
+      const dedupKey = t.section_id || t.piece_id || t.title;
+      if (carrySeen.has(dedupKey)) return;
+      carrySeen.add(dedupKey);
+      carryOverItems.push({
+        key: 'carry:' + t.id,
+        carryOverTaskId: t.id,
+        piece_id: t.piece_id || null,
+        piece_title: t.piece_title || null,
+        section_id: t.section_id || null,
+        title: t.title,
+        focus: (t.focus ? t.focus + ' · ' : '') + 'carried over — finish this first',
+        minutes: t.estimated_minutes || 10,
+        weight: 100,
+        priority: 'high',
+        carryOver: true,
+      });
+    });
+
+    // --- Regular candidates (skip pieces/sections already carried over) ----
     const candidates = [];
     activePieces.forEach((p) => {
       const secs = pieceSections[p.id] || [];
@@ -163,6 +207,8 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       const rec = recordingTrend(p.id, null, recordings);
 
       if (secs.length === 0) {
+        // Skip run-through if a carry-over task already covers this piece
+        if (carrySeen.has(p.id)) return;
         candidates.push(makeRunThrough(p, rec, ref));
         return;
       }
@@ -171,6 +217,7 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       // priority until the user clears the flag.
       const flagged = secs.find((s) => s.needs_more_practice);
       if (flagged) {
+        if (carrySeen.has(flagged.id)) return; // already carried over
         const sRec = recordingTrend(p.id, flagged.id, recordings) || rec;
         candidates.push(makeSectionItem(p, flagged, sRec, ref));
         return;
@@ -189,18 +236,25 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       // reflection isn't asking for more work, shift to polishing /
       // run-throughs instead of repeating the same completed section.
       if (pieceCompl >= secs.length && ref?.difficulty !== 'needs_work') {
-        candidates.push(makeRunThrough(p, rec, ref));
+        if (!carrySeen.has(p.id)) candidates.push(makeRunThrough(p, rec, ref));
         return;
       }
       const sec = secs[idx];
+      if (carrySeen.has(sec.id)) return; // skip if already carried over
       const sRec = recordingTrend(p.id, sec.id, recordings) || rec;
       candidates.push(makeSectionItem(p, sec, sRec, ref));
     });
 
+    // --- Merge: carry-over items first, then regular candidates by weight ---
     const ordered = personalizePool([...candidates], personalization);
     ordered.sort((a, b) => b.weight - a.weight);
-    const items = ordered.slice(0, slots);
-    map[d] = { items, isLesson };
+
+    const carrySlots = Math.min(carryOverItems.length, slots);
+    const remainingSlots = Math.max(0, slots - carrySlots);
+    const regularItems = ordered.slice(0, remainingSlots);
+    const items = [...carryOverItems.slice(0, carrySlots), ...regularItems];
+
+    map[d] = { items, isLesson, carryOverCount: carryOverItems.length };
 
     // Accumulate this day's actual completions so the next day progresses.
     const dayTasks = (tasks || []).filter(

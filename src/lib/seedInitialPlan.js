@@ -3,10 +3,13 @@ import { todayDateStr, addDays } from './practiceUtils';
 import { buildWeekPlan } from './weekPlan';
 import { getPersonalization } from './personalization';
 
-// Computes today's personalized practice plan from the user's pieces/sections
-// and persists it as PracticeTask records so Practice Mode has real tasks to show.
-// Used by onboarding so a brand-new user never lands on an empty "All done" screen.
-export async function seedTodayPracticeTasks(profile, pieces, sections = [], goals = []) {
+// Generates the user's first personalized weekly practice plan from the
+// information they entered during onboarding (practice days, daily minutes,
+// pieces, performance dates, goal). Today's tasks are persisted so Practice
+// Mode has real tasks to show immediately; the rest of the week is live-derived
+// by buildWeekPlan every time the Planner loads — so it stays in sync as the
+// student practices, submits reflections, or edits their repertoire.
+export async function seedInitialWeekPlan(profile, pieces, sections = [], goals = []) {
   const today = todayDateStr();
   const [y, m, d] = today.split('-').map(Number);
   const weekStart = addDays(today, -new Date(Date.UTC(y, m - 1, d)).getUTCDay());
@@ -16,7 +19,7 @@ export async function seedTodayPracticeTasks(profile, pieces, sections = [], goa
     weekStart,
     pieces,
     sections,
-    [], // no prior tasks
+    [], // no prior tasks — fresh start
     [], // no prior reflections
     profile?.lesson_day || null,
     profile?.practice_days || [],
@@ -24,6 +27,8 @@ export async function seedTodayPracticeTasks(profile, pieces, sections = [], goa
     personalization,
   );
 
+  // Persist today's tasks so Practice Mode shows the first personalized plan
+  // instead of an empty screen. Future days are derived live by the Planner.
   const todayPlan = plan[today] || { items: [] };
   const created = [];
   for (const item of todayPlan.items) {
@@ -36,7 +41,7 @@ export async function seedTodayPracticeTasks(profile, pieces, sections = [], goa
         focus: item.focus || '',
         assigned_date: today,
         estimated_minutes: item.minutes || 10,
-        priority: 'medium',
+        priority: item.priority || 'medium',
         type: item.piece_id ? 'piece' : 'technique',
         completed: false,
       });
@@ -45,3 +50,6 @@ export async function seedTodayPracticeTasks(profile, pieces, sections = [], goa
   }
   return created;
 }
+
+// Backwards-compatible alias.
+export const seedTodayPracticeTasks = seedInitialWeekPlan;
