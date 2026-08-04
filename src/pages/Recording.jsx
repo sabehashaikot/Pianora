@@ -37,10 +37,15 @@ export default function Recording() {
     setAnalyzing(true);
     try {
       // Client-side audio detection gate: decode the captured audio and
-      // measure its energy. If it's essentially silent, don't send a
-      // near-empty recording to the AI — surface a notice instead so the
-      // student never gets fabricated scores from a silent clip.
-      const energy = await measureAudioEnergy(blob);
+      // measure its energy. Run the gate, the file upload, and the
+      // previous-recording lookup all in parallel so the decode doesn't
+      // add latency on top of the upload.
+      const file = new File([blob], `recording-${Date.now()}.webm`, { type: blob.type || 'audio/webm' });
+      const [energy, uploadRes, prevRecs] = await Promise.all([
+        measureAudioEnergy(blob),
+        base44.integrations.Core.UploadFile({ file }),
+        base44.entities.Recording.filter({ piece_id: pieceId }, '-recorded_date', 5),
+      ]);
       if (energy == null || energy < 0.01) {
         setNotice(
           energy == null
@@ -50,11 +55,7 @@ export default function Recording() {
         return;
       }
       setNotice(null);
-      // Wrap the Blob in a File so the upload has a proper filename/mime —
-      // a bare Blob uploads as an empty file object on the server side.
-      const file = new File([blob], `recording-${Date.now()}.webm`, { type: blob.type || 'audio/webm' });
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      const prevRecs = await base44.entities.Recording.filter({ piece_id: pieceId }, '-recorded_date', 5);
+      const { file_url } = uploadRes;
       const prev = prevRecs && prevRecs[0];
 
       const res = await base44.integrations.Core.InvokeLLM({
@@ -272,16 +273,14 @@ async function measureAudioEnergy(blob) {
     const ctx = new Ctx();
     const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
     ctx.close?.();
+    // Use the first channel only — plenty for an energy/silence estimate.
+    const data = audioBuffer.getChannelData(0);
+    const step = Math.max(1, Math.floor(data.length / 2000));
     let sumSquares = 0;
     let samples = 0;
-    for (let ch = 0; ch < audioBuffer.numberOfChannels; ch++) {
-      const data = audioBuffer.getChannelData(ch);
-      // Sample every Nth frame for efficiency — energy estimate, not exact.
-      const step = Math.max(1, Math.floor(data.length / 5000));
-      for (let i = 0; i < data.length; i += step) {
-        sumSquares += data[i] * data[i];
-        samples += 1;
-      }
+    for (let i = 0; i < data.length; i += step) {
+      sumSquares += data[i] * data[i];
+      samples += 1;
     }
     if (!samples) return null;
     return Math.sqrt(sumSquares / samples);
