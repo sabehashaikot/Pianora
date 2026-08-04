@@ -53,7 +53,9 @@ function applyProgress(weight, focus, rec, ref) {
       f = `${f} · felt easy — ready to progress`;
       priority = 'low';
     } else if (ref.difficulty === 'comfortable') {
-      // comfortable: keep progression as planned, no priority shift
+      w *= 0.9;
+      f = `${f} · felt comfortable — continuing to progress`;
+      priority = 'medium';
     }
   }
   return { w, f, priority };
@@ -67,7 +69,8 @@ function makeSectionItem(p, s, rec, ref) {
   f = prog.f;
   let priority = s.priority || 'medium';
   if (prog.priority === 'high') priority = 'high';
-  else if (prog.priority === 'low' && priority === 'high') priority = 'medium';
+  else if (prog.priority === 'low') priority = 'low';
+  else if (prog.priority === 'medium' && priority === 'high') priority = 'medium';
   if (s.needs_more_practice) {
     f = `${f} · flagged for extra practice`;
     priority = 'high';
@@ -92,10 +95,12 @@ function makeRunThrough(p, rec, ref) {
   w = prog.w;
   f = prog.f;
   // Run-throughs have no section to flag, so the reflection's effect on
-  // priority is applied directly here — needs_work → high, easy → lower.
+  // priority is applied directly here — needs_work → high, easy → lower,
+  // comfortable → lower by one step.
   let priority = p.priority || 'medium';
   if (prog.priority === 'high') priority = 'high';
-  else if (prog.priority === 'low' && priority === 'high') priority = 'medium';
+  else if (prog.priority === 'low') priority = 'low';
+  else if (prog.priority === 'medium' && priority === 'high') priority = 'medium';
   return {
     key: p.id,
     piece_id: p.id,
@@ -174,7 +179,10 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     // These are injected as high-priority items so the student finishes them
     // before new material. We deduplicate by piece+section so a piece with
     // multiple incomplete tasks only carries forward the most recent one.
-    const carryOverTasks = (tasks || []).filter((t) => {
+    // Only show carry-over for today and future days — past days are
+    // historical and showing a warning there doesn't help the student.
+    const isPastDay = d < todayDateStr();
+    const carryOverTasks = isPastDay ? [] : (tasks || []).filter((t) => {
       const ad = (t.assigned_date || '').slice(0, 10);
       return ad < d && ad >= weekStartStr && !t.completed && t.piece_id;
     });
@@ -207,9 +215,19 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       const rec = recordingTrend(p.id, null, recordings);
 
       if (secs.length === 0) {
-        // Skip run-through if a carry-over task already covers this piece
+        // No sections yet — suggest learning the piece, not a run-through.
         if (carrySeen.has(p.id)) return;
-        candidates.push(makeRunThrough(p, rec, ref));
+        candidates.push({
+          key: p.id,
+          piece_id: p.id,
+          piece_title: p.title,
+          section_id: null,
+          title: `Learn · ${p.title}`,
+          focus: p.teacher_notes || 'Break this piece into sections and practice each one slowly.',
+          minutes: 10 + (p.difficulty || 2) * 3,
+          weight: pieceWeight(p),
+          priority: p.priority || 'medium',
+        });
         return;
       }
 
@@ -232,10 +250,11 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       } else if (ref?.difficulty === 'easy') {
         idx = (idx + 1) % secs.length; // skip ahead — ready for the next challenge
       }
-      // Once every section has been practiced at least once and the latest
+      // Once every section has been practiced multiple times and the latest
       // reflection isn't asking for more work, shift to polishing /
       // run-throughs instead of repeating the same completed section.
-      if (pieceCompl >= secs.length && ref?.difficulty !== 'needs_work') {
+      const runThroughThreshold = Math.max(secs.length * 3, 3);
+      if (pieceCompl >= runThroughThreshold && ref?.difficulty !== 'needs_work') {
         if (!carrySeen.has(p.id)) candidates.push(makeRunThrough(p, rec, ref));
         return;
       }

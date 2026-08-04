@@ -9,6 +9,7 @@ import {
 import { mergeWithCachedProfile } from '@/lib/profileCache';
 import WeekCalendar from '@/components/planner/WeekCalendar';
 import DayPlan from '@/components/planner/DayPlan';
+import FirstPieceSetup from '@/components/planner/FirstPieceSetup';
 import { buildWeekPlan } from '@/lib/weekPlan';
 import { seedInitialWeekPlan } from '@/lib/seedInitialPlan';
 import { getPersonalization, getUpcomingEvents, EVENT_META, daysUntil } from '@/lib/personalization';
@@ -286,7 +287,7 @@ export default function Planner() {
       <section className="space-y-3">
         <h2 className="font-display text-lg font-semibold text-primary">This Week</h2>
         <WeekCalendar weekStart={weekStart} selected={selectedDay} onSelect={setSelectedDay} dayInfo={dayInfo} lessonDay={lessonDay} />
-        {selPlan.carryOverCount > 0 && (
+        {selPlan.carryOverCount > 0 && !isPast && (
           <div className="card p-3.5 flex items-start gap-3 bg-amber-50 border-amber-100">
             <span className="text-base flex-shrink-0">⚠️</span>
             <p className="text-xs text-foreground/80 leading-snug">
@@ -431,7 +432,8 @@ export default function Planner() {
         )}
       </section>
 
-      {showAddPiece && <AddPieceModal isFirstPiece={pieces.length === 0} onClose={() => setShowAddPiece(false)} onSaved={(wasFirst) => { setShowAddPiece(false); if (wasFirst) handleFirstPieceSaved(); else load(); }} />}
+      {showAddPiece && pieces.length === 0 && <FirstPieceSetup onClose={() => setShowAddPiece(false)} onSaved={() => { setShowAddPiece(false); handleFirstPieceSaved(); }} />}
+      {showAddPiece && pieces.length > 0 && <AddPieceModal isFirstPiece={false} onClose={() => setShowAddPiece(false)} onSaved={() => { setShowAddPiece(false); load(); }} />}
       {addingSectionFor && (
         <AddSectionModal piece={addingSectionFor} onClose={() => setAddingSectionFor(null)} onSaved={() => { setAddingSectionFor(null); load(); }} />
       )}
