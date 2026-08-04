@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { Flame, Mic, ChevronRight, CalendarHeart, Music2, Clock, TrendingUp, ArrowRight, Target, Sparkles } from 'lucide-react';
+import { Flame, Mic, ChevronRight, Music2, Clock, ArrowRight, Target, Sparkles } from 'lucide-react';
 import {
-  todayDateStr, formatMinutes, formatDate, calculateStreak, priorityStyle, statusStyle, statusLabels,
+  todayDateStr, formatMinutes, formatDate, calculateStreak, priorityStyle,
 } from '@/lib/practiceUtils';
 import { getPersonalization, getUpcomingEvents, EVENT_META, daysUntil } from '@/lib/personalization';
 import { loadPracticeData, buildTodayPlan } from '@/lib/adaptivePlan';
@@ -137,64 +137,31 @@ export default function Home() {
         )}
       </section>
 
-      {/* Current pieces */}
-      <section>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-display text-xl font-semibold">Current Pieces</h2>
-          <Link to="/planner" className="text-xs font-semibold text-primary">All →</Link>
-        </div>
-        <div className="space-y-2.5">
-          {(pieces || []).slice(0, 3).map((p) => (
-            <Link key={p.id} to="/planner" className="card p-3.5 flex items-center gap-3 active:scale-[0.98] transition">
-              <span className="grid place-items-center w-11 h-11 rounded-xl bg-secondary text-primary">
-                <Music2 className="w-5 h-5" />
-              </span>
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm truncate">{p.title}</p>
-                <p className="text-xs text-muted-foreground truncate">{p.composer || 'Unknown composer'}</p>
-              </div>
-              <span className={`pill ${statusStyle[p.status]}`}>{statusLabels[p.status]}</span>
-            </Link>
-          ))}
-          {pieces.length === 0 && (
-            <div className="card p-6 text-center">
-              <Music2 className="w-8 h-8 mx-auto text-muted-foreground/40" />
-              <p className="text-sm text-muted-foreground mt-2">No pieces yet. Add your first piece in the Planner →</p>
+      {/* Next event — single compact card, full management lives in the Planner */}
+      {upcomingEvents.length > 0 && (() => {
+        const e = upcomingEvents[0];
+        const meta = EVENT_META[e.type] || { emoji: '🎯', label: e.type || 'Event' };
+        const dl = daysUntil(e.date);
+        return (
+          <Link to="/planner" className="card p-4 flex items-center gap-4 active:scale-[0.98] transition bg-gradient-to-br from-accent/10 to-transparent">
+            <span className="grid place-items-center w-12 h-12 rounded-2xl bg-accent/20 text-xl flex-shrink-0">
+              {meta.emoji}
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Next event</p>
+              <p className="font-semibold text-sm truncate">{e.title}</p>
+              <p className="text-xs text-muted-foreground truncate">
+                {meta.label} · {formatDate(e.date, { month: 'short', day: 'numeric', year: 'numeric' })}
+              </p>
             </div>
-          )}
-        </div>
-      </section>
-
-      {/* Upcoming events with countdown */}
-      {upcomingEvents.length > 0 && (
-        <section>
-          <h2 className="font-display text-xl font-semibold mb-3">Upcoming Events</h2>
-          <div className="space-y-2.5">
-            {upcomingEvents.slice(0, 3).map((e, i) => {
-              const meta = EVENT_META[e.type] || { emoji: '🎯', label: e.type || 'Event' };
-              const dl = daysUntil(e.date);
-              return (
-                <div key={i} className="card p-4 flex items-center gap-3 bg-gradient-to-br from-accent/10 to-transparent">
-                  <span className="grid place-items-center w-12 h-12 rounded-2xl bg-accent/20 text-xl">
-                    {meta.emoji}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-sm truncate">{e.title}</p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {meta.label} · {formatDate(e.date, { month: 'short', day: 'numeric', year: 'numeric' })}
-                    </p>
-                  </div>
-                  {dl != null && dl >= 0 && (
-                    <span className="pill bg-accent/15 text-accent-foreground font-semibold whitespace-nowrap">
-                      {dl === 0 ? 'Today' : `${dl}d left`}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
+            {dl != null && dl >= 0 && (
+              <span className="pill bg-accent/15 text-accent-foreground font-semibold whitespace-nowrap flex-shrink-0">
+                {dl === 0 ? 'Today' : `${dl} days left`}
+              </span>
+            )}
+          </Link>
+        );
+      })()}
     </div>
   );
 }
