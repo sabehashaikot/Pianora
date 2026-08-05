@@ -284,15 +284,15 @@ export function personalizePool(pool, personalization) {
 
 // --- Slot adjustment ---------------------------------------------------------
 
-export function adjustedSlots(baseSlots, isPracticeDay, isLesson, personalization) {
+export function adjustedBudget(baseBudget, isPracticeDay, isLesson, personalization) {
   if (isLesson) return 0;
   if (!isPracticeDay) return 0;
-  let slots = baseSlots;
+  let budget = baseBudget;
   if (personalization?.phaseConfig?.slotAdjust) {
-    slots = Math.max(1, baseSlots + personalization.phaseConfig.slotAdjust);
+    budget = Math.max(15, budget + personalization.phaseConfig.slotAdjust * 15);
   }
   if (personalization?.streakMode) {
-    slots = Math.max(1, slots); // consistency mode: always at least 1 achievable item
+    budget = Math.max(15, budget); // consistency mode: always at least 15 achievable minutes
   }
-  return slots;
+  return budget;
 }

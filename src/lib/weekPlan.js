@@ -1,5 +1,5 @@
 import { addDays, todayDateStr } from './practiceUtils';
-import { personalizePool, adjustedSlots } from './personalization';
+import { personalizePool, adjustedBudget } from './personalization';
 
 const DOW_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -114,12 +114,12 @@ function makeRunThrough(p, rec, ref) {
   };
 }
 
-const SLOTS_BY_MINUTES = {
-  '15 minutes': 1,
-  '30 minutes': 2,
-  '45 minutes': 3,
-  '60 minutes': 4,
-  '90+ minutes': 5,
+const MINUTES_MAP = {
+  '15 minutes': 15,
+  '30 minutes': 30,
+  '45 minutes': 45,
+  '60 minutes': 60,
+  '90+ minutes': 90,
 };
 
 /**
@@ -143,7 +143,7 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const weekStartStr = days[0];
   const practiceSet = Array.isArray(practiceDays) && practiceDays.length ? new Set(practiceDays) : null;
-  const baseSlots = SLOTS_BY_MINUTES[dailyMinutes] || 3;
+  const baseBudget = MINUTES_MAP[dailyMinutes] || 30;
 
   // Paused pieces never appear in the plan.
   const activePieces = (pieces || []).filter((p) => !p.paused);
@@ -173,7 +173,7 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     const wdName = DOW_FULL[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()];
     const isLesson = !!(lessonDay && lessonDay === wdName);
     const isPracticeDay = !practiceSet || practiceSet.has(wdName);
-    const slots = adjustedSlots(baseSlots, isPracticeDay, isLesson, personalization);
+    const budget = adjustedBudget(baseBudget, isPracticeDay, isLesson, personalization);
 
     // --- Carry-over: incomplete tasks from previous days this week ---------
     // These are injected as high-priority items so the student finishes them
@@ -264,14 +264,35 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       candidates.push(makeSectionItem(p, sec, sRec, ref));
     });
 
-    // --- Merge: carry-over items first, then regular candidates by weight ---
+    // --- Merge: fill within the daily minutes budget -----------------------
+    // Carry-over items (unfinished from previous days) go first — they're
+    // the highest priority. Regular candidates follow, sorted by weight.
+    // Items that don't fit within the budget are skipped and naturally roll
+    // forward: carry-over items reappear on the next day (still incomplete),
+    // and regular items appear because the completion counter hasn't advanced.
+    // This keeps the daily total ≈ the user's selected practice duration.
     const ordered = personalizePool([...candidates], personalization);
     ordered.sort((a, b) => b.weight - a.weight);
 
-    const carrySlots = Math.min(carryOverItems.length, slots);
-    const remainingSlots = Math.max(0, slots - carrySlots);
-    const regularItems = ordered.slice(0, remainingSlots);
-    const items = [...carryOverItems.slice(0, carrySlots), ...regularItems];
+    let budgetUsed = 0;
+    const carryItems = [];
+    for (const item of carryOverItems) {
+      if (carryItems.length > 0 && budgetUsed + item.minutes > budget) continue;
+      carryItems.push(item);
+      budgetUsed += item.minutes;
+    }
+    const regularItems = [];
+    for (const item of ordered) {
+      const totalScheduled = carryItems.length + regularItems.length;
+      if (totalScheduled === 0 && budget > 0) {
+        regularItems.push(item);
+        budgetUsed += item.minutes;
+      } else if (budgetUsed + item.minutes <= budget) {
+        regularItems.push(item);
+        budgetUsed += item.minutes;
+      }
+    }
+    const items = [...carryItems, ...regularItems];
 
     map[d] = { items, isLesson, carryOverCount: carryOverItems.length };
 
