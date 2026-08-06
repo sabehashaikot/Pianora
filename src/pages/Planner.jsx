@@ -287,16 +287,6 @@ export default function Planner() {
       <section className="space-y-3">
         <h2 className="font-display text-lg font-semibold text-primary">This Week</h2>
         <WeekCalendar weekStart={weekStart} selected={selectedDay} onSelect={setSelectedDay} dayInfo={dayInfo} lessonDay={lessonDay} />
-        {selPlan.carryOverCount > 0 && !isPast && (
-          <div className="card p-3.5 flex items-start gap-3 bg-amber-50 border-amber-100">
-            <span className="text-base flex-shrink-0">⚠️</span>
-            <p className="text-xs text-foreground/80 leading-snug">
-              {selPlan.carryOverType === 'skipped'
-                ? "You didn't practice during your last scheduled session. We've adjusted your practice plan and carried over important tasks to help you get back on track."
-                : "You didn't finish all of your previous practice tasks. We've carried the remaining tasks into today's plan and adjusted the rest of your schedule."}
-            </p>
-          </div>
-        )}
         <DayPlan
           date={selectedDay}
           items={dayItems}
