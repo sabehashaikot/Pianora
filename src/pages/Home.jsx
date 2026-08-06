@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { Flame, Mic, ChevronRight, Music2, Clock, ArrowRight, Target, Sparkles, Plus } from 'lucide-react';
+import { Flame, Mic, ChevronRight, Music2, Clock, ArrowRight, Target, Sparkles, Plus, AlertTriangle } from 'lucide-react';
 import {
   todayDateStr, formatMinutes, formatDate, calculateStreak, priorityStyle,
 } from '@/lib/practiceUtils';
@@ -116,6 +116,16 @@ export default function Home() {
           </div>
           <ChevronRight className="w-5 h-5 text-muted-foreground" />
         </button>
+      )}
+
+      {/* Carry-over warning — only for today */}
+      {todayPlan?.carryOverCount > 0 && (
+        <div className="rounded-2xl border border-accent/30 bg-accent/10 p-3 flex items-start gap-2.5">
+          <AlertTriangle className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
+          <p className="text-xs text-accent-foreground leading-snug">
+            {todayPlan.carryOverCount} incomplete task{todayPlan.carryOverCount === 1 ? '' : 's'} carried over from previous days — finish these first.
+          </p>
+        </div>
       )}
 
       {/* Today's plan */}

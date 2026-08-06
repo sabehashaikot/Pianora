@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import {
-  Plus, Music2, ChevronDown, ChevronRight, Trash2, Lightbulb, X, Sparkles, Target, Loader2,
+  Plus, Music2, ChevronDown, ChevronRight, Trash2, Lightbulb, X, Sparkles, Target, Loader2, AlertTriangle,
 } from 'lucide-react';
 import {
   todayDateStr, addDays, statusStyle, statusLabels, formatDate, priorityStyle,
@@ -287,6 +287,14 @@ export default function Planner() {
       <section className="space-y-3">
         <h2 className="font-display text-lg font-semibold text-primary">This Week</h2>
         <WeekCalendar weekStart={weekStart} selected={selectedDay} onSelect={setSelectedDay} dayInfo={dayInfo} lessonDay={lessonDay} />
+        {selPlan.carryOverCount > 0 && !isPast && (
+          <div className="rounded-2xl border border-accent/30 bg-accent/10 p-3 flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
+            <p className="text-xs text-accent-foreground leading-snug">
+              {selPlan.carryOverCount} incomplete task{selPlan.carryOverCount === 1 ? '' : 's'} carried over from previous day{selPlan.carryOverCount === 1 ? '' : 's'} — finish these first before new material.
+            </p>
+          </div>
+        )}
         <DayPlan
           date={selectedDay}
           items={dayItems}
