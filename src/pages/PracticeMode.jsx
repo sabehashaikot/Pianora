@@ -385,16 +385,10 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
               <p className="text-sm text-foreground/80">{task.focus}</p>
             </div>
           )}
-          <div className="grid grid-cols-2 gap-3">
-            <button onClick={() => navigate('/recording')} className="card p-4 flex flex-col items-center gap-2 active:scale-95 transition">
-              <Mic className="w-6 h-6 text-primary" />
-              <span className="text-sm font-semibold">Record</span>
-            </button>
-            <button onClick={() => navigate('/progress')} className="card p-4 flex flex-col items-center gap-2 active:scale-95 transition">
-              <Flag className="w-6 h-6 text-accent" />
-              <span className="text-sm font-semibold">Mark difficult</span>
-            </button>
-          </div>
+          <button onClick={() => navigate('/recording')} className="card p-4 flex flex-col items-center gap-2 active:scale-95 transition">
+            <Mic className="w-6 h-6 text-primary" />
+            <span className="text-sm font-semibold">Record</span>
+          </button>
         </>
       )}
 
