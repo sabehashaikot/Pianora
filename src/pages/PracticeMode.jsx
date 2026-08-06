@@ -385,9 +385,15 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
               <p className="text-sm text-foreground/80">{task.focus}</p>
             </div>
           )}
-          <button onClick={() => navigate('/recording')} className="card p-4 flex flex-col items-center gap-2 active:scale-95 transition">
-            <Mic className="w-6 h-6 text-primary" />
-            <span className="text-sm font-semibold">Record</span>
+          <button onClick={() => navigate('/recording')} className="card p-4 flex items-center gap-3 active:scale-[0.98] transition w-full">
+            <span className="grid place-items-center w-11 h-11 rounded-xl bg-primary/10 flex-shrink-0">
+              <Mic className="w-5 h-5 text-primary" />
+            </span>
+            <div className="flex-1 text-left">
+              <p className="text-sm font-semibold">Record a take</p>
+              <p className="text-xs text-muted-foreground">Capture your playing and get instant feedback</p>
+            </div>
+            <ChevronLeft className="w-5 h-5 text-muted-foreground rotate-180" />
           </button>
         </>
       )}
