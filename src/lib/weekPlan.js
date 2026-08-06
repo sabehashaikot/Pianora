@@ -184,7 +184,7 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     const isPastDay = d < todayDateStr();
     const carryOverTasks = isPastDay ? [] : (tasks || []).filter((t) => {
       const ad = (t.assigned_date || '').slice(0, 10);
-      return ad < d && ad >= weekStartStr && !t.completed && t.piece_id;
+      return ad < d && !t.completed && t.piece_id;
     });
     const carrySeen = new Set();
     const carryOverItems = [];
