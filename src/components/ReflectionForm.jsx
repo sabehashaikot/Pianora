@@ -9,7 +9,6 @@ const DIFFICULTY_OPTIONS = [
 
 export default function ReflectionForm({ pieceTitle, defaultMinutes = 0, onSubmit, onCancel }) {
   const [difficulty, setDifficulty] = useState('');
-  const [minutes, setMinutes] = useState(defaultMinutes || '');
   const [saving, setSaving] = useState(false);
 
   const submit = async () => {
@@ -17,7 +16,7 @@ export default function ReflectionForm({ pieceTitle, defaultMinutes = 0, onSubmi
     try {
       await onSubmit({
         difficulty: difficulty || undefined,
-        session_minutes: minutes ? parseInt(minutes, 10) : defaultMinutes || 0,
+        session_minutes: defaultMinutes || 0,
       });
     } finally {
       setSaving(false);
@@ -55,17 +54,6 @@ export default function ReflectionForm({ pieceTitle, defaultMinutes = 0, onSubmi
         {difficulty === 'easy' && (
           <p className="text-[11px] text-muted-foreground mt-1.5">Cadence will move you ahead to the next challenge.</p>
         )}
-      </div>
-
-      <div>
-        <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Practice minutes</label>
-        <input
-          type="number"
-          value={minutes}
-          onChange={(e) => setMinutes(e.target.value)}
-          placeholder={defaultMinutes ? String(defaultMinutes) : '0'}
-          className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-        />
       </div>
 
       <div className="flex gap-2 pt-1">

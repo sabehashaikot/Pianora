@@ -262,18 +262,20 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
   };
 
   if (showReflection) {
-    return (
-      <div className="space-y-4 pt-2 animate-in">
-        <ReflectionForm
-          pieceTitle={task.piece_title || task.title}
-          defaultMinutes={Math.max(1, Math.round((targetSeconds - seconds) / 60))}
-          onSubmit={async (data) => {
-            await base44.entities.Reflection.create({
-              ...data,
-              practice_date: todayDateStr(),
-              piece_id: task.piece_id,
-              piece_title: task.piece_title,
-            });
+  const elapsedMinutes = Math.max(1, Math.round((targetSeconds - seconds) / 60));
+  return (
+    <div className="space-y-4 pt-2 animate-in">
+      <ReflectionForm
+        pieceTitle={task.piece_title || task.title}
+        defaultMinutes={elapsedMinutes}
+        onSubmit={async (data) => {
+          await base44.entities.Reflection.create({
+            ...data,
+            session_minutes: elapsedMinutes,
+            practice_date: todayDateStr(),
+            piece_id: task.piece_id,
+            piece_title: task.piece_title,
+          });
             // Adapt the practiced section's priority from the reflection so the
             // adaptive planner visibly responds to the student's progress.
             if (task.section_id && data.difficulty) {
