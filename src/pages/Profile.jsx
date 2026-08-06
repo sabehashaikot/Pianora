@@ -41,10 +41,13 @@ export default function Profile() {
 
   const handleLogout = () => { base44.auth.logout('/login'); };
   const handleDelete = async () => {
-    if (!confirm('Delete your account? This permanently removes your profile and data and cannot be undone.')) return;
+    if (!confirm('Delete your account? This removes your profile and practice data. Your login credentials will remain — contact support to fully remove your account.')) return;
     setDeleting(true);
     try {
-      await base44.functions.invoke('deleteMyAccount', {});
+      const res = await base44.functions.invoke('deleteMyAccount', {});
+      if (res?.data?.warning) {
+        alert(res.data.warning);
+      }
       await base44.auth.logout('/login');
     } catch (e) {
       setDeleting(false);
