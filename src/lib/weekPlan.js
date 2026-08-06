@@ -305,10 +305,19 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       const dates = carryOverTasks.map((t) => (t.assigned_date || '').slice(0, 10)).filter(Boolean);
       const mostRecent = dates.length ? dates.sort().reverse()[0] : null;
       if (mostRecent) {
-        const practiced = (reflections || []).some(
-          (r) => (r.practice_date || '').slice(0, 10) === mostRecent && (r.session_minutes || 0) > 0,
-        );
-        warning = practiced ? 'incomplete' : 'skipped';
+        // A lesson day counts as a completed practice session — the lesson
+        // itself is practice, so never show a "skipped" warning for it.
+        const [ly, lm, ldd] = mostRecent.split('-').map(Number);
+        const mostRecentDow = DOW_FULL[new Date(Date.UTC(ly, lm - 1, ldd)).getUTCDay()];
+        const wasLessonDay = lessonDay === mostRecentDow;
+        if (wasLessonDay) {
+          warning = null;
+        } else {
+          const practiced = (reflections || []).some(
+            (r) => (r.practice_date || '').slice(0, 10) === mostRecent && (r.session_minutes || 0) > 0,
+          );
+          warning = practiced ? 'incomplete' : 'skipped';
+        }
       }
     }
 
