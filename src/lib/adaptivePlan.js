@@ -109,6 +109,7 @@ export function buildTodayPlan(data) {
     totalMin,
     personalization,
     carryOverCount: sel.carryOverCount || 0,
+    carryOverType: sel.carryOverType || null,
     hasPieces: pieces.length > 0,
     hasPlan: pieces.length > 0 || items.length > 0,
   };

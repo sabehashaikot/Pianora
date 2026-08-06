@@ -291,7 +291,9 @@ export default function Planner() {
           <div className="card p-3.5 flex items-start gap-3 bg-amber-50 border-amber-100">
             <span className="text-base flex-shrink-0">⚠️</span>
             <p className="text-xs text-foreground/80 leading-snug">
-              You didn't finish all of a previous session's practice. We've carried your remaining tasks into this day's plan and adjusted the rest of your schedule.
+              {selPlan.carryOverType === 'skipped'
+                ? "You didn't practice during your last scheduled session. We've adjusted your practice plan and carried over important tasks to help you get back on track."
+                : "You didn't finish all of your previous practice tasks. We've carried the remaining tasks into today's plan and adjusted the rest of your schedule."}
             </p>
           </div>
         )}

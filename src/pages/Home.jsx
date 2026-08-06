@@ -130,7 +130,9 @@ export default function Home() {
           <div className="card p-3 mb-2.5 flex items-start gap-2.5 bg-amber-50 border-amber-100">
             <span className="text-sm flex-shrink-0">⚠️</span>
             <p className="text-xs text-foreground/80 leading-snug">
-              We carried over unfinished tasks from a previous session and adjusted today's plan.
+              {todayPlan.carryOverType === 'skipped'
+                ? "You didn't practice during your last scheduled session. We've adjusted your practice plan and carried over important tasks to help you get back on track."
+                : "You didn't finish all of your previous practice tasks. We've carried the remaining tasks into today's plan and adjusted the rest of your schedule."}
             </p>
           </div>
         )}
