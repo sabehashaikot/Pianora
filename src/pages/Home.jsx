@@ -119,11 +119,13 @@ export default function Home() {
       )}
 
       {/* Carry-over warning — only for today */}
-      {todayPlan?.carryOverCount > 0 && (
+      {todayPlan?.warning && (
         <div className="rounded-2xl border border-accent/30 bg-accent/10 p-3 flex items-start gap-2.5">
           <AlertTriangle className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
           <p className="text-xs text-accent-foreground leading-snug">
-            {todayPlan.carryOverCount} incomplete task{todayPlan.carryOverCount === 1 ? '' : 's'} carried over from previous days — finish these first.
+            {todayPlan.warning === 'skipped'
+              ? "You didn't practice during your last scheduled session. We've adjusted your practice plan and carried over important tasks to help you get back on track."
+              : "You didn't finish all of your previous practice tasks. We've carried the remaining tasks into today's plan and adjusted the rest of your schedule."}
           </p>
         </div>
       )}

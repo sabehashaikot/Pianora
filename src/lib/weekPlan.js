@@ -144,6 +144,7 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
   const weekStartStr = days[0];
   const practiceSet = Array.isArray(practiceDays) && practiceDays.length ? new Set(practiceDays) : null;
   const baseBudget = MINUTES_MAP[dailyMinutes] || 30;
+  const todayStr = todayDateStr();
 
   // Paused pieces never appear in the plan.
   const activePieces = (pieces || []).filter((p) => !p.paused);
@@ -181,7 +182,7 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     // multiple incomplete tasks only carries forward the most recent one.
     // Only show carry-over for today and future days — past days are
     // historical and showing a warning there doesn't help the student.
-    const isPastDay = d < todayDateStr();
+    const isPastDay = d < todayStr;
     const carryOverTasks = isPastDay ? [] : (tasks || []).filter((t) => {
       const ad = (t.assigned_date || '').slice(0, 10);
       return ad < d && !t.completed && t.piece_id;
@@ -294,7 +295,24 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     }
     const items = [...carryItems, ...regularItems];
 
-    map[d] = { items, isLesson, carryOverCount: carryOverItems.length };
+    // Warning: only for today, based on what happened on the most recent
+    // day that has incomplete carry-over tasks. If the user practiced that
+    // day (reflection with session_minutes > 0) but didn't finish →
+    // "incomplete". If they didn't practice at all → "skipped". Future
+    // and past days get no warning.
+    let warning = null;
+    if (d === todayStr && carryOverTasks.length > 0) {
+      const dates = carryOverTasks.map((t) => (t.assigned_date || '').slice(0, 10)).filter(Boolean);
+      const mostRecent = dates.length ? dates.sort().reverse()[0] : null;
+      if (mostRecent) {
+        const practiced = (reflections || []).some(
+          (r) => (r.practice_date || '').slice(0, 10) === mostRecent && (r.session_minutes || 0) > 0,
+        );
+        warning = practiced ? 'incomplete' : 'skipped';
+      }
+    }
+
+    map[d] = { items, isLesson, carryOverCount: carryOverItems.length, warning };
 
     // Accumulate this day's actual completions so the next day progresses.
     const dayTasks = (tasks || []).filter(

@@ -287,11 +287,13 @@ export default function Planner() {
       <section className="space-y-3">
         <h2 className="font-display text-lg font-semibold text-primary">This Week</h2>
         <WeekCalendar weekStart={weekStart} selected={selectedDay} onSelect={setSelectedDay} dayInfo={dayInfo} lessonDay={lessonDay} />
-        {selPlan.carryOverCount > 0 && !isPast && (
+        {selPlan.warning && (
           <div className="rounded-2xl border border-accent/30 bg-accent/10 p-3 flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
             <p className="text-xs text-accent-foreground leading-snug">
-              {selPlan.carryOverCount} incomplete task{selPlan.carryOverCount === 1 ? '' : 's'} carried over from previous day{selPlan.carryOverCount === 1 ? '' : 's'} — finish these first before new material.
+              {selPlan.warning === 'skipped'
+                ? "You didn't practice during your last scheduled session. We've adjusted your practice plan and carried over important tasks to help you get back on track."
+                : "You didn't finish all of your previous practice tasks. We've carried the remaining tasks into today's plan and adjusted the rest of your schedule."}
             </p>
           </div>
         )}
