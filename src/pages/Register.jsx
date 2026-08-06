@@ -47,13 +47,18 @@ export default function Register() {
 
   useEffect(() => {
     if (sessionReady) return;
+    // Clear any stale token directly instead of calling base44.auth.logout(),
+    // which redirects to the server-side logout endpoint. That redirect can
+    // hang or navigate to an invalid URL when appBaseUrl is not configured,
+    // blocking the entire app from rendering.
+    try {
+      localStorage.removeItem('base44_access_token');
+      localStorage.removeItem('token');
+    } catch {}
     const params = new URLSearchParams(window.location.search);
     params.set("clear_access_token", "true");
     const cleanUrl = `/register?${params.toString()}`;
-    // logout() clears the HTTP-only session cookie AND redirects to cleanUrl.
-    try { base44.auth.logout(cleanUrl); } catch {}
-    // Fallback in case logout() doesn't redirect quickly enough.
-    setTimeout(() => { try { window.location.replace(cleanUrl); } catch {} }, 1500);
+    window.location.replace(cleanUrl);
   }, [sessionReady]);
 
   const handleAccount = async (e) => {
