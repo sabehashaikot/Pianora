@@ -57,12 +57,7 @@ export default function ReflectionForm({ pieceTitle, defaultMinutes = 0, onSubmi
       </div>
 
       <div className="flex gap-2 pt-1">
-        {onCancel && (
-          <button onClick={onCancel} className="btn-ghost flex-1">
-            Skip
-          </button>
-        )}
-        <button onClick={submit} disabled={saving} className="btn-primary flex-1">
+        <button onClick={submit} disabled={saving} className="btn-primary w-full">
           <Check className="w-4 h-4" /> {saving ? 'Saving…' : 'Save reflection'}
         </button>
       </div>
