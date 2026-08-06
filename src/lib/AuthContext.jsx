@@ -128,10 +128,8 @@ export const AuthProvider = ({ children }) => {
   };
 
   const navigateToLogin = () => {
-    // Redirect to the app's custom /login page (not Base44's hosted login)
-    // with the current path as returnTo so the user comes back after auth.
-    const currentPath = window.location.pathname + window.location.search;
-    window.location.href = '/login?returnTo=' + encodeURIComponent(currentPath);
+    // Use the SDK's redirectToLogin method
+    base44.auth.redirectToLogin(window.location.href);
   };
 
   return (
