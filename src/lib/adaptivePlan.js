@@ -58,13 +58,10 @@ export function buildTodayPlan(data) {
 
   const sel = weekPlan[today] || { items: [], isLesson: false };
   const persistedToday = (tasks || []).filter((t) => (t.assigned_date || '').slice(0, 10) === today);
-  const byKey = {};
-  persistedToday.forEach((t) => {
-    const k = t.section_id || t.piece_id || t.title;
-    if (!byKey[k] || t.completed) byKey[k] = t;
-  });
 
   const items = [];
+  const covered = new Set();
+
   if (sel.isLesson) {
     items.push({
       key: 'lesson',
@@ -78,10 +75,38 @@ export function buildTodayPlan(data) {
       toggleable: false,
     });
   }
-  sel.items.forEach((it) => {
-    const match = byKey[it.key];
+
+  // Add ALL persisted tasks for today first — including manually added
+  // non-repertoire tasks (scales, exercises, sight-reading, etc.) that
+  // don't correspond to a suggested item. Without this, tasks added via
+  // the Planner's "Add task" button would be invisible in Practice Mode.
+  persistedToday.forEach((t) => {
+    const k = t.section_id || t.piece_id || t.title;
+    covered.add(k);
     items.push({
-      key: it.key,
+      key: 'task:' + t.id,
+      persistedId: t.id,
+      carryOverTaskId: null,
+      type: t.type || (t.piece_id ? 'piece' : 'technique'),
+      title: t.title,
+      piece_id: t.piece_id || null,
+      piece_title: t.piece_title || '',
+      section_id: t.section_id || null,
+      focus: t.focus || '',
+      minutes: t.estimated_minutes || 10,
+      priority: t.priority || 'medium',
+      completed: !!t.completed,
+      toggleable: true,
+    });
+  });
+
+  // Then add suggested items from the adaptive planner that aren't
+  // already covered by a persisted task.
+  sel.items.forEach((it) => {
+    if (covered.has(it.key)) return;
+    const match = persistedToday.find((t) => (t.section_id || t.piece_id || t.title) === it.key);
+    items.push({
+      key: 'sugg:' + it.key,
       sugg: it,
       persistedId: match?.id || null,
       carryOverTaskId: it.carryOverTaskId || null,
