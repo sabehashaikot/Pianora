@@ -307,7 +307,12 @@ export default function Planner() {
 
       {/* Pieces & Sections */}
       <section className="space-y-3">
-        <h2 className="font-display text-lg font-semibold text-primary">Pieces & Sections</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-lg font-semibold text-primary">Pieces & Sections</h2>
+          <button onClick={() => setShowAddPiece(true)} className="btn-primary px-4 py-2.5">
+            <Plus className="w-4 h-4" /> Piece
+          </button>
+        </div>
         {loading && <div className="text-center py-6 text-muted-foreground text-sm">Loading…</div>}
         {pieces.map((p, idx) => {
           const secs = sectionsFor(p.id);
