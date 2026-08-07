@@ -43,6 +43,7 @@ export default function Recording() {
       const audioCheck = await analyzeAudioBlob(blob);
       if (!audioCheck.hasAudio) {
         setNotice("We couldn't hear any piano playing in this recording. Try recording again in a quieter space with your piano clearly audible.");
+        setAnalyzing(false);
         return;
       }
 
