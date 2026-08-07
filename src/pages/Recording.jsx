@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Music2, ChevronLeft, Sparkles, TrendingUp, ArrowRight, Loader2 } from 'lucide-react';
 import RecordingControls from '@/components/RecordingControls';
 import { scoreColor, formatDate } from '@/lib/practiceUtils';
+import { analyzeAudioBlob } from '@/lib/audioAnalysis';
 
 export default function Recording() {
   const navigate = useNavigate();
@@ -36,6 +37,15 @@ export default function Recording() {
     }
     setAnalyzing(true);
     try {
+      // Client-side silence check: analyze the audio amplitude before
+      // uploading or calling the LLM. The AI model is unreliable at
+      // detecting silence and will fabricate scores for empty audio.
+      const audioCheck = await analyzeAudioBlob(blob);
+      if (!audioCheck.hasAudio) {
+        setNotice("We couldn't hear any piano playing in this recording. Try recording again in a quieter space with your piano clearly audible.");
+        return;
+      }
+
       // Wrap the Blob in a File so the upload has a proper filename/mime —
       // a bare Blob uploads as an empty file object on the server side.
       const file = new File([blob], `recording-${Date.now()}.webm`, { type: blob.type || 'audio/webm' });
