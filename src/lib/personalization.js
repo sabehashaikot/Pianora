@@ -172,6 +172,8 @@ export const EVENT_META = {
   recital: { emoji: '🎵', label: 'Recital' },
   audition: { emoji: '📝', label: 'Audition' },
   milestone: { emoji: '🎯', label: 'Milestone' },
+  exam: { emoji: '📝', label: 'Piano Exam' },
+  performance: { emoji: '🎤', label: 'Performance' },
 };
 
 // Builds a sorted list of upcoming events from pieces (which store their own

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { Flame, Clock, Trophy, Mic, Music2, CalendarHeart, ChevronRight, BookOpen, LogOut, Trash2 } from 'lucide-react';
+import { Flame, Clock, Trophy, Mic, Music2, ChevronRight, BookOpen, LogOut, Trash2 } from 'lucide-react';
 import PracticeProfileCard from '@/components/PracticeProfileCard';
 import { BarChart, Bar, XAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import { calculateStreak, formatMinutes, formatDate, relativeDay, statusStyle, statusLabels } from '@/lib/practiceUtils';
 import { mergeWithCachedProfile } from '@/lib/profileCache';
+import { getUpcomingEvents, EVENT_META, daysUntil } from '@/lib/personalization';
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -62,7 +63,7 @@ export default function Profile() {
 
   const streak = calculateStreak(reflections.map((r) => r.practice_date));
   const totalMin = reflections.reduce((s, r) => s + (r.session_minutes || 0), 0);
-  const activeGoals = goals.filter((g) => g.status === 'active');
+  const upcomingEvents = getUpcomingEvents(pieces, goals);
   const weekData = buildWeek(reflections);
 
   return (
@@ -85,7 +86,7 @@ export default function Profile() {
         <MiniStat icon={Flame} value={streak} label="streak" tone="accent" />
         <MiniStat icon={Clock} value={formatMinutes(totalMin)} label="time" tone="primary" />
         <MiniStat icon={Mic} value={recordings.length} label="takes" tone="violet" />
-        <MiniStat icon={Trophy} value={activeGoals.length} label="goals" tone="muted" />
+        <MiniStat icon={Trophy} value={upcomingEvents.length} label="events" tone="muted" />
       </div>
 
       {/* Week chart */}
@@ -122,23 +123,33 @@ export default function Profile() {
         </div>
       </section>
 
-      {/* Goals */}
+      {/* Events */}
       <section>
-        <h2 className="font-display text-lg font-semibold mb-3">Goals</h2>
+        <h2 className="font-display text-lg font-semibold mb-3">Events</h2>
         <div className="space-y-2">
-          {activeGoals.map((g) => (
-            <div key={g.id} className="card p-4 flex items-center gap-3">
-              <span className="grid place-items-center w-10 h-10 rounded-xl bg-accent/15 text-accent">
-                <CalendarHeart className="w-5 h-5" />
-              </span>
-              <div className="flex-1">
-                <p className="font-semibold text-sm">{g.title}</p>
-                <p className="text-xs text-muted-foreground capitalize">{g.type} · {formatDate(g.target_date)}</p>
+          {upcomingEvents.map((e, i) => {
+            const meta = EVENT_META[e.type] || { emoji: '🎯', label: e.type || 'Event' };
+            const dl = daysUntil(e.date);
+            return (
+              <div key={i} className="card p-4 flex items-center gap-3">
+                <span className="grid place-items-center w-10 h-10 rounded-xl bg-amber-100 text-amber-700 text-lg">
+                  {meta.emoji}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-sm truncate">{e.title}</p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {meta.label} · {formatDate(e.date, { month: 'short', day: 'numeric', year: 'numeric' })}
+                  </p>
+                </div>
+                {dl != null && dl >= 0 && (
+                  <span className="pill bg-amber-50 text-amber-700 border border-amber-100">
+                    {dl === 0 ? 'Today' : `in ${dl}d`}
+                  </span>
+                )}
               </div>
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
-            </div>
-          ))}
-          {activeGoals.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No active goals.</p>}
+            );
+          })}
+          {upcomingEvents.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No upcoming events.</p>}
         </div>
       </section>
 

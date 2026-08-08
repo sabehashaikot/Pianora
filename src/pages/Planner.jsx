@@ -31,7 +31,7 @@ export default function Planner() {
   const [expanded, setExpanded] = useState(null);
   const [showAddPiece, setShowAddPiece] = useState(false);
   const [addingSectionFor, setAddingSectionFor] = useState(null);
-  const [showAddGoal, setShowAddGoal] = useState(false);
+  const [showAddEvent, setShowAddEvent] = useState(false);
   const [addingTaskFor, setAddingTaskFor] = useState(null);
   const [generating, setGenerating] = useState(false);
 
@@ -398,13 +398,13 @@ export default function Planner() {
       {/* Goals & Events */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold text-primary">Goals & Events</h2>
-          <button onClick={() => setShowAddGoal(true)} className="grid place-items-center w-7 h-7 rounded-full bg-secondary text-primary active:scale-95">
+          <h2 className="font-display text-lg font-semibold text-primary">Events</h2>
+          <button onClick={() => setShowAddEvent(true)} className="grid place-items-center w-7 h-7 rounded-full bg-secondary text-primary active:scale-95">
             <Plus className="w-4 h-4" />
           </button>
         </div>
         {upcomingEvents.length === 0 ? (
-          <div className="card p-6 text-center text-sm text-muted-foreground">No upcoming events. Add a performance date to a piece to see a countdown here.</div>
+          <div className="card p-6 text-center text-sm text-muted-foreground">No upcoming events yet. Tap + to add a recital, competition, exam, or performance.</div>
         ) : (
           upcomingEvents.map((e, i) => {
             const meta = EVENT_META[e.type] || { emoji: '🎯', label: e.type || 'Event' };
@@ -443,7 +443,7 @@ export default function Planner() {
       {addingSectionFor && (
         <AddSectionModal piece={addingSectionFor} onClose={() => setAddingSectionFor(null)} onSaved={() => { setAddingSectionFor(null); load(); }} />
       )}
-      {showAddGoal && <AddGoalModal onClose={() => setShowAddGoal(false)} onSaved={() => { setShowAddGoal(false); load(); }} />}
+      {showAddEvent && <AddEventModal onClose={() => setShowAddEvent(false)} onSaved={() => { setShowAddEvent(false); load(); }} />}
       {addingTaskFor && (
         <AddTaskModal date={addingTaskFor} pieces={pieces} onClose={() => setAddingTaskFor(null)} onSaved={() => { setAddingTaskFor(null); load(); }} />
       )}
@@ -634,8 +634,8 @@ function AddSectionModal({ piece, onClose, onSaved }) {
   );
 }
 
-function AddGoalModal({ onClose, onSaved }) {
-  const [form, setForm] = useState({ title: '', type: 'milestone', target_date: '' });
+function AddEventModal({ onClose, onSaved }) {
+  const [form, setForm] = useState({ title: '', type: 'recital', target_date: '' });
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
@@ -647,20 +647,22 @@ function AddGoalModal({ onClose, onSaved }) {
   };
 
   return (
-    <Modal title="Add goal" onClose={onClose}>
-      <Input label="Title" value={form.title} onChange={(v) => setForm({ ...form, title: v })} placeholder="Winter Recital Performance" />
+    <Modal title="Add event" onClose={onClose}>
+      <Input label="Title" value={form.title} onChange={(v) => setForm({ ...form, title: v })} placeholder="Fall Piano Competition" />
       <div>
         <Label>Type</Label>
         <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
-          <option value="milestone">Milestone</option>
           <option value="recital">Recital</option>
-          <option value="audition">Audition</option>
           <option value="competition">Competition</option>
+          <option value="exam">Piano Exam</option>
+          <option value="performance">Performance</option>
+          <option value="audition">Audition</option>
+          <option value="milestone">Milestone</option>
         </select>
       </div>
-      <Input label="Target date" value={form.target_date} onChange={(v) => setForm({ ...form, target_date: v })} placeholder="2026-08-15" />
+      <Input label="Date" value={form.target_date} onChange={(v) => setForm({ ...form, target_date: v })} placeholder="2026-10-15" />
       <button onClick={save} disabled={saving} className="btn-primary w-full">
-        <Plus className="w-4 h-4" /> {saving ? 'Saving…' : 'Add goal'}
+        <Plus className="w-4 h-4" /> {saving ? 'Saving…' : 'Add event'}
       </button>
     </Modal>
   );

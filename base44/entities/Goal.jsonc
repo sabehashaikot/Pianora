@@ -11,9 +11,11 @@
         "recital",
         "audition",
         "competition",
-        "milestone"
+        "milestone",
+        "exam",
+        "performance"
       ],
-      "default": "milestone"
+      "default": "recital"
     },
     "target_date": {
       "type": "string",

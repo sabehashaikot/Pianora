@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Flame, Clock, Trophy, Mic, BookOpen, TrendingUp, Calendar, Play } from 'lucide-react';
+import { Flame, Clock, Mic, BookOpen, TrendingUp, Calendar, Play } from 'lucide-react';
 import { BarChart, Bar, XAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import {
   calculateStreak, formatMinutes, relativeDay, formatDate, scoreColor,
@@ -12,22 +12,19 @@ export default function Progress() {
   const [reflections, setReflections] = useState([]);
   const [pieces, setPieces] = useState([]);
   const [tasks, setTasks] = useState([]);
-  const [goals, setGoals] = useState([]);
 
   useEffect(() => {
     (async () => {
-      const [recs, refs, p, t, g] = await Promise.all([
+      const [recs, refs, p, t] = await Promise.all([
         base44.entities.Recording.list('-recorded_date', 200),
         base44.entities.Reflection.list('-practice_date', 200),
         base44.entities.Piece.list(),
         base44.entities.PracticeTask.list('-assigned_date', 200),
-        base44.entities.Goal.list(),
       ]);
       setRecordings(recs || []);
       setReflections(refs || []);
       setPieces(p || []);
       setTasks(t || []);
-      setGoals(g || []);
       setLoading(false);
     })();
   }, []);
@@ -38,7 +35,6 @@ export default function Progress() {
 
   const streak = calculateStreak(reflections.map((r) => r.practice_date));
   const totalMinutes = reflections.reduce((s, r) => s + (r.session_minutes || 0), 0);
-  const completedGoals = goals.filter((g) => g.status === 'completed').length;
   const weekData = buildWeekData(reflections);
 
   // most practiced pieces
@@ -59,10 +55,9 @@ export default function Progress() {
       </div>
 
       {/* Stats grid */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 gap-3">
         <StatBig icon={Flame} value={streak} label="day streak" tone="accent" />
         <StatBig icon={Clock} value={formatMinutes(totalMinutes)} label="total practice" tone="primary" />
-        <StatBig icon={Trophy} value={completedGoals} label="goals met" tone="violet" />
         <StatBig icon={Mic} value={recordings.length} label="recordings" tone="muted" />
       </div>
 
