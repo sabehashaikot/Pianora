@@ -3,8 +3,10 @@ import { base44 } from '@/api/base44Client';
 import { Flame, Clock, Mic, BookOpen, TrendingUp, Calendar, Play } from 'lucide-react';
 import { BarChart, Bar, XAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import {
-  calculateStreak, formatMinutes, relativeDay, formatDate, scoreColor,
+  calculateStreak, formatMinutes, formatDate, scoreColor,
 } from '@/lib/practiceUtils';
+import ReflectionGroup from '@/components/progress/ReflectionGroup';
+import ReflectionJournalModal from '@/components/progress/ReflectionJournalModal';
 
 export default function Progress() {
   const [loading, setLoading] = useState(true);
@@ -12,6 +14,7 @@ export default function Progress() {
   const [reflections, setReflections] = useState([]);
   const [pieces, setPieces] = useState([]);
   const [tasks, setTasks] = useState([]);
+  const [showAllReflections, setShowAllReflections] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -36,6 +39,7 @@ export default function Progress() {
   const streak = calculateStreak(reflections.map((r) => r.practice_date));
   const totalMinutes = reflections.reduce((s, r) => s + (r.session_minutes || 0), 0);
   const weekData = buildWeekData(reflections);
+  const reflectionGroups = groupReflectionsByDate(reflections);
 
   // most practiced pieces
   const pieceCounts = {};
@@ -148,34 +152,33 @@ export default function Progress() {
         )}
       </section>
 
-      {/* Reflections */}
+      {/* Recent Reflections */}
       <section>
-        <h2 className="font-display text-xl font-semibold mb-3">Reflection journal</h2>
-        {reflections.length === 0 ? (
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="font-display text-xl font-semibold">Recent reflections</h2>
+          {reflectionGroups.length > 2 && (
+            <button onClick={() => setShowAllReflections(true)} className="text-xs font-semibold text-primary hover:underline">
+              View all
+            </button>
+          )}
+        </div>
+        {reflectionGroups.length === 0 ? (
           <div className="card p-6 text-center">
             <BookOpen className="w-8 h-8 mx-auto text-muted-foreground/40" />
             <p className="text-sm text-muted-foreground mt-2">Reflect after practice to see your thinking evolve.</p>
           </div>
         ) : (
           <div className="space-y-2.5">
-            {reflections.slice(0, 10).map((r) => (
-              <div key={r.id} className="card p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span className="text-xs font-semibold text-muted-foreground">{relativeDay(r.practice_date)}</span>
-                  {r.piece_title && <span className="text-xs text-muted-foreground">· {r.piece_title}</span>}
-                  {r.session_minutes > 0 && <span className="text-xs text-muted-foreground">· {r.session_minutes}m</span>}
-                </div>
-                <div className="space-y-1.5 text-sm">
-                  {r.improved_part && <p><span className="text-emerald-600 font-semibold">↑ Improved:</span> <span className="text-foreground/80">{r.improved_part}</span></p>}
-                  {r.difficult_part && <p><span className="text-rose-500 font-semibold">↓ Tricky:</span> <span className="text-foreground/80">{r.difficult_part}</span></p>}
-                  {r.focus_next && <p><span className="text-primary font-semibold">→ Next:</span> <span className="text-foreground/80">{r.focus_next}</span></p>}
-                </div>
-              </div>
+            {reflectionGroups.slice(0, 2).map((g) => (
+              <ReflectionGroup key={g.date} date={g.date} reflections={g.reflections} />
             ))}
           </div>
         )}
       </section>
+
+      {showAllReflections && (
+        <ReflectionJournalModal groups={reflectionGroups} onClose={() => setShowAllReflections(false)} />
+      )}
 
     </div>
   );
@@ -197,6 +200,17 @@ function StatBig({ icon: Icon, value, label, tone }) {
       <p className="text-xs text-muted-foreground mt-1">{label}</p>
     </div>
   );
+}
+
+function groupReflectionsByDate(reflections) {
+  const sorted = [...reflections].sort((a, b) => (b.practice_date || '').localeCompare(a.practice_date || ''));
+  const groups = {};
+  sorted.forEach((r) => {
+    const date = r.practice_date || 'Unknown';
+    if (!groups[date]) groups[date] = [];
+    groups[date].push(r);
+  });
+  return Object.entries(groups).map(([date, refs]) => ({ date, reflections: refs }));
 }
 
 function buildWeekData(reflections) {
