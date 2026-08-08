@@ -12,10 +12,11 @@ export default function ReflectionForm({ pieceTitle, defaultMinutes = 0, onSubmi
   const [saving, setSaving] = useState(false);
 
   const submit = async () => {
+    if (!difficulty) return;
     setSaving(true);
     try {
       await onSubmit({
-        difficulty: difficulty || undefined,
+        difficulty,
         session_minutes: defaultMinutes || 0,
       });
     } finally {
@@ -57,7 +58,7 @@ export default function ReflectionForm({ pieceTitle, defaultMinutes = 0, onSubmi
       </div>
 
       <div className="flex gap-2 pt-1">
-        <button onClick={submit} disabled={saving} className="btn-primary w-full">
+        <button onClick={submit} disabled={saving || !difficulty} className="btn-primary w-full">
           <Check className="w-4 h-4" /> {saving ? 'Saving…' : 'Save reflection'}
         </button>
       </div>
