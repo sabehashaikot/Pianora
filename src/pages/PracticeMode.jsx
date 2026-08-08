@@ -284,16 +284,20 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
                 if (sec) {
                   let priority = sec.priority || 'medium';
                   let needsMore = !!sec.needs_more_practice;
+                  // Step the priority one level based on the reflection.
+                  // Needs Work → step up (Low→Medium, Medium→High, High stays).
+                  // Easy → step down (High→Medium, Medium→Low, Low stays).
+                  // Comfortable → no change — the student is progressing fine.
+                  const stepUp = (p) => (p === 'low' ? 'medium' : p === 'medium' ? 'high' : 'high');
+                  const stepDown = (p) => (p === 'high' ? 'medium' : p === 'medium' ? 'low' : 'low');
                   if (data.difficulty === 'needs_work') {
-                    priority = 'high';
+                    priority = stepUp(priority);
                     needsMore = true;
-                  } else if (data.difficulty === 'comfortable') {
-                    priority = priority === 'high' ? 'medium' : priority;
-                    needsMore = false;
                   } else if (data.difficulty === 'easy') {
-                    priority = priority === 'high' ? 'medium' : priority === 'medium' ? 'low' : priority;
+                    priority = stepDown(priority);
                     needsMore = false;
                   }
+                  // comfortable → no priority change
                   await base44.entities.Section.update(task.section_id, { priority, needs_more_practice: needsMore });
                 }
               } catch {}

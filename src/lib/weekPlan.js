@@ -25,56 +25,40 @@ function reflectionFocus(pieceId, reflections) {
   return refs[0] || null; // list is sorted -created_date → newest first
 }
 
-// Adjusts weight, focus text, AND priority based on recording scores and the
-// latest self-reflection. Struggling passages get boosted to high priority;
-// confident ones shift toward expression and lower priority. This makes the
-// reflection's influence immediately visible in the next session's plan.
-function applyProgress(weight, focus, rec, ref) {
+// Adjusts weight and focus text based on recording scores. The reflection's
+// effect on priority is stored directly on the Section entity (updated in
+// PracticeMode after each reflection), so it's read from s.priority in
+// makeSectionItem — no need to re-derive it here.
+function applyProgress(weight, focus, rec) {
   let w = weight;
   let f = focus;
-  let priority = null;
   if (rec) {
     if (rec.avg < 60) {
       w *= 1.4;
       f = `${f} · recordings show this needs work (${Math.round(rec.avg)}/100)`;
-      priority = 'high';
     } else if (rec.avg >= 82) {
       w *= 0.7;
       f = `${f} · recordings sound solid — shift toward expression`;
     }
   }
-  if (ref) {
-    if (ref.difficulty === 'needs_work') {
-      w *= 1.3;
-      f = `${f} · ⚠ needs more work — reviewing before moving on`;
-      priority = 'high';
-    } else if (ref.difficulty === 'easy') {
-      w *= 0.9;
-      f = `${f} · felt easy — ready to progress`;
-      priority = 'low';
-    } else if (ref.difficulty === 'comfortable') {
-      w *= 0.9;
-      f = `${f} · felt comfortable — continuing to progress`;
-      priority = 'medium';
-    }
-  }
-  return { w, f, priority };
+  return { w, f };
 }
 
-function makeSectionItem(p, s, rec, ref) {
+function makeSectionItem(p, s, rec) {
   let w = sectionWeight(s);
   let f = s.focus || s.teacher_notes || p.teacher_notes || `Practice ${s.name} slowly and evenly.`;
-  const prog = applyProgress(w, f, rec, ref);
+  const prog = applyProgress(w, f, rec);
   w = prog.w;
   f = prog.f;
   let priority = s.priority || 'medium';
-  if (prog.priority === 'high') priority = 'high';
-  else if (prog.priority === 'low') priority = 'low';
-  else if (prog.priority === 'medium' && priority === 'high') priority = 'medium';
   if (s.needs_more_practice) {
     f = `${f} · flagged for extra practice`;
     priority = 'high';
   }
+  // Time allocated by priority: High gets more, Low gets less, so the
+  // daily budget naturally shifts toward sections that need the most work.
+  const baseMinutes = 5 + (s.difficulty || 2) * 3;
+  const minutes = priority === 'high' ? baseMinutes + 5 : priority === 'low' ? Math.max(5, baseMinutes - 5) : baseMinutes;
   return {
     key: s.id,
     piece_id: p.id,
@@ -82,25 +66,40 @@ function makeSectionItem(p, s, rec, ref) {
     section_id: s.id,
     title: s.name,
     focus: f,
-    minutes: 5 + (s.difficulty || 2) * 3,
+    minutes,
     weight: w,
     priority,
+  };
+}
+
+// The "next" section — introduced as Low priority the day after the focus
+// section is first practiced. Gets less time so the student can begin
+// familiarizing themselves without neglecting the section that needs work.
+function makeIntroItem(p, s) {
+  return {
+    key: s.id,
+    piece_id: p.id,
+    piece_title: p.title,
+    section_id: s.id,
+    title: s.name,
+    focus: s.focus || `Begin exploring ${s.name} — get familiar with the notes and rhythm.`,
+    minutes: 5 + (s.difficulty || 2) * 2,
+    weight: sectionWeight(s) * 0.4,
+    priority: 'low',
   };
 }
 
 function makeRunThrough(p, rec, ref) {
   let w = pieceWeight(p);
   let f = p.teacher_notes || 'Polishing & musicality — aim for one expressive full pass.';
-  const prog = applyProgress(w, f, rec, ref);
+  const prog = applyProgress(w, f, rec);
   w = prog.w;
   f = prog.f;
-  // Run-throughs have no section to flag, so the reflection's effect on
-  // priority is applied directly here — needs_work → high, easy → lower,
-  // comfortable → lower by one step.
+  // Run-throughs have no section to read priority from, so the latest
+  // piece-level reflection still informs the run-through's priority.
   let priority = p.priority || 'medium';
-  if (prog.priority === 'high') priority = 'high';
-  else if (prog.priority === 'low') priority = 'low';
-  else if (prog.priority === 'medium' && priority === 'high') priority = 'medium';
+  if (ref?.difficulty === 'needs_work') priority = 'high';
+  else if (ref?.difficulty === 'easy') priority = 'low';
   return {
     key: p.id,
     piece_id: p.id,
@@ -123,21 +122,32 @@ const MINUTES_MAP = {
 };
 
 /**
- * Builds an adaptive weekly plan that progresses naturally through each
- * piece's sections and carries over incomplete tasks from previous days.
+ * Builds an adaptive weekly plan using a focus + introduce-next model:
+ *
+ * Each day, a piece contributes its "focus" section (the first section that
+ * hasn't graduated) plus the next section introduced as Low priority — but
+ * only after the focus section has been practiced at least once, so the very
+ * first session contains only the focus section.
+ *
+ * Progression: a section graduates when its priority is Low AND it's been
+ * practiced at least 2 times. The reflection after each practice session
+ * steps the section's priority up (Needs Work) or down (Easy) by one level,
+ * stored on the Section entity. This makes the reflection directly control
+ * the next session's schedule: Needs Work → more time at High; Easy → less
+ * time at Low, eventually graduating and shifting focus to the next section.
  *
  * Adaptation inputs:
- *  - Completion history (tasks completed for a piece → advance one step)
- *  - Reflection difficulty (needs_work → hold + boost to high; easy → skip ahead)
- *  - Recording scores (low → boost; high → shift to expression)
- *  - Section "needs more practice" flag (hold + boost until cleared)
+ *  - Section priority (set by reflections: Needs Work steps up, Easy steps down)
+ *  - Section times_practiced (drives graduation + next-section introduction)
+ *  - Recording scores (low → boost weight; high → shift to expression)
+ *  - Section "needs more practice" flag (forces High priority)
  *  - Piece priority / paused status / goal phase
  *  - Incomplete tasks from prior days (carried forward as high-priority items)
  *
- * Past completed sessions are preserved; missed days roll the current
- * section forward automatically. Recordings are optional — the plan works
- * fully without them. The plan is recomputed on every page load so any
- * change (new piece, new reflection, edited schedule) reshapes it instantly.
+ * Manual tasks (scales, arpeggios, etc.) count toward the daily minutes
+ * budget but don't change a repertoire section's priority unless that
+ * section is actually practiced. The plan is recomputed on every page load
+ * so any change reshapes it instantly.
  */
 export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization, recordings) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
@@ -156,16 +166,6 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     pieceSections[p.id] = (sections || [])
       .filter((s) => s.piece_id === p.id)
       .sort((a, b) => (a.created_date || '').localeCompare(b.created_date || '') || (a.difficulty || 2) - (b.difficulty || 2));
-  });
-
-  // Cumulative completions per piece — drives natural section progression.
-  // Pre-seed with historical completions (before this week) so a piece that's
-  // already been practiced doesn't restart at section 0.
-  const completions = {};
-  (tasks || []).forEach((t) => {
-    if (t.completed && t.piece_id && (t.assigned_date || '').slice(0, 10) < weekStartStr) {
-      completions[t.piece_id] = (completions[t.piece_id] || 0) + 1;
-    }
   });
 
   const map = {};
@@ -232,37 +232,35 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
         return;
       }
 
-      // A section flagged for extra practice holds progression and takes
-      // priority until the user clears the flag.
-      const flagged = secs.find((s) => s.needs_more_practice);
-      if (flagged) {
-        if (carrySeen.has(flagged.id)) return; // already carried over
-        const sRec = recordingTrend(p.id, flagged.id, recordings) || rec;
-        candidates.push(makeSectionItem(p, flagged, sRec, ref));
-        return;
-      }
-
-      // Natural progression: advance through the section list as completions
-      // accumulate. Reflection difficulty can hold or skip a step.
-      const pieceCompl = completions[p.id] || 0;
-      let idx = pieceCompl % secs.length;
-      if (ref?.difficulty === 'needs_work' && idx > 0) {
-        idx = idx - 1; // hold on the previous section for another pass
-      } else if (ref?.difficulty === 'easy') {
-        idx = (idx + 1) % secs.length; // skip ahead — ready for the next challenge
-      }
-      // Once every section has been practiced multiple times and the latest
-      // reflection isn't asking for more work, shift to polishing /
-      // run-throughs instead of repeating the same completed section.
-      const runThroughThreshold = Math.max(secs.length * 3, 3);
-      if (pieceCompl >= runThroughThreshold && ref?.difficulty !== 'needs_work') {
+      // Find the focus section: the first section that hasn't "graduated".
+      // A section graduates when its priority is Low AND it's been practiced
+      // at least 2 times — meaning the student reflected "Easy" enough to
+      // move on. This drives natural forward progression through the piece
+      // without requiring mastery of one section before starting the next.
+      let focusIdx = secs.findIndex((s) => !(s.priority === 'low' && (s.times_practiced || 0) >= 2));
+      if (focusIdx === -1) {
+        // All sections graduated — suggest a run-through to polish the piece.
         if (!carrySeen.has(p.id)) candidates.push(makeRunThrough(p, rec, ref));
         return;
       }
-      const sec = secs[idx];
-      if (carrySeen.has(sec.id)) return; // skip if already carried over
-      const sRec = recordingTrend(p.id, sec.id, recordings) || rec;
-      candidates.push(makeSectionItem(p, sec, sRec, ref));
+
+      const focusSec = secs[focusIdx];
+      const nextSec = secs[focusIdx + 1];
+
+      // Include the focus section with its stored priority (which the
+      // reflection updates after each practice session).
+      if (!carrySeen.has(focusSec.id)) {
+        const sRec = recordingTrend(p.id, focusSec.id, recordings) || rec;
+        candidates.push(makeSectionItem(p, focusSec, sRec));
+      }
+
+      // Introduce the next section as Low priority — only after the focus
+      // section has been practiced at least once, so the very first session
+      // contains only the focus section. This lets the student start making
+      // progress on new material while still reinforcing what needs work.
+      if (nextSec && (focusSec.times_practiced || 0) > 0 && !carrySeen.has(nextSec.id)) {
+        candidates.push(makeIntroItem(p, nextSec));
+      }
     });
 
     // --- Merge: fill within the daily minutes budget -----------------------
@@ -322,14 +320,6 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     }
 
     map[d] = { items, isLesson, carryOverCount: carryOverItems.length, warning };
-
-    // Accumulate this day's actual completions so the next day progresses.
-    const dayTasks = (tasks || []).filter(
-      (t) => (t.assigned_date || '').slice(0, 10) === d && t.completed && t.piece_id,
-    );
-    dayTasks.forEach((t) => {
-      completions[t.piece_id] = (completions[t.piece_id] || 0) + 1;
-    });
   });
   return map;
 }
