@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { Flame, Clock, CheckCircle, Music2, TrendingUp } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import {
-  calculateStreak, formatMinutes, statusStyle, statusLabels,
+  calculateStreak, formatMinutes,
 } from '@/lib/practiceUtils';
 
 const STATUS_COMPLETION = { new: 0, learning: 25, improving: 50, confident: 75, mastered: 100 };
@@ -74,29 +74,6 @@ export default function Progress() {
         <StatBig icon={Flame} value={streak} label="day streak" tone="violet" />
         <StatBig icon={Music2} value={pieces.length} label="pieces" tone="muted" />
       </div>
-
-      {/* Section progress */}
-      {sections.length > 0 && (
-        <section className="card p-5">
-          <h2 className="font-semibold text-sm mb-3">Section progress</h2>
-          <div className="space-y-2.5">
-            {['new', 'learning', 'improving', 'confident', 'mastered'].map((status) => {
-              const count = sections.filter((s) => s.status === status).length;
-              if (count === 0) return null;
-              const pct = Math.round((count / sections.length) * 100);
-              return (
-                <div key={status} className="flex items-center gap-3">
-                  <span className={`pill ${statusStyle[status]} w-20 justify-center`}>{statusLabels[status]}</span>
-                  <div className="flex-1 h-2 rounded-full bg-secondary overflow-hidden">
-                    <div className="h-full bg-primary rounded-full" style={{ width: `${pct}%` }} />
-                  </div>
-                  <span className="text-xs text-muted-foreground tabular-nums w-6 text-right">{count}</span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
 
       {/* Piece completion */}
       {pieces.length > 0 && (
