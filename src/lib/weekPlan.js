@@ -223,6 +223,13 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     // Only show carry-over for today and future days — past days are
     // historical and showing a warning there doesn't help the student.
     const isPastDay = d < todayStr;
+    // Whether the student has already submitted a reflection for this day.
+    // Used to prevent introducing the next section into a session that's
+    // already finished — the next section must appear in the NEXT practice
+    // session, not the current one.
+    const practicedThisDay = (reflections || []).some(
+      (r) => (r.practice_date || '').slice(0, 10) === d && (r.session_minutes || 0) > 0,
+    );
     const carryOverTasks = isPastDay ? [] : (tasks || []).filter((t) => {
       const ad = (t.assigned_date || '').slice(0, 10);
       return ad < d && !t.completed && t.piece_id;
@@ -297,8 +304,16 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       // Introduce the next section as Low priority — only after the focus
       // section has been practiced at least once (simulated), so the very
       // first session contains only the focus section, and Section B appears
-      // starting from the NEXT practice session.
-      if (nextSec && (simTimesPracticed[focusSec.id] || 0) > 0 && !carrySeen.has(nextSec.id)) {
+      // starting from the NEXT practice session. Crucially, if the student
+      // has already practiced TODAY, the next section must NOT be added to
+      // today's plan — the current session is finished. It appears on the
+      // next practice day instead.
+      if (
+        nextSec &&
+        (simTimesPracticed[focusSec.id] || 0) > 0 &&
+        !carrySeen.has(nextSec.id) &&
+        !(d === todayStr && practicedThisDay)
+      ) {
         candidates.push(makeIntroItem(p, nextSec, focusSec.priority));
       }
     });
@@ -393,10 +408,7 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     // reflection with session_minutes > 0 for this date) — otherwise the
     // DB already reflects today's practice and we'd double-count.
     if (isPracticeDay && !isPastDay) {
-      const practicedToday = (reflections || []).some(
-        (r) => (r.practice_date || '').slice(0, 10) === d && (r.session_minutes || 0) > 0,
-      );
-      if (!practicedToday) {
+      if (!practicedThisDay) {
         items.forEach((item) => {
           if (item.section_id && !item.carryOver) {
             simTimesPracticed[item.section_id] = (simTimesPracticed[item.section_id] || 0) + 1;
