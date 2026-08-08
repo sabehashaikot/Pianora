@@ -42,7 +42,7 @@ export default function Home() {
     return <LoadingScreen />;
   }
 
-  const isEmpty = pieces.length === 0 && (!todayPlan || todayPlan.items.length === 0) && reflections.length === 0 && recordings.length === 0 && goals.length === 0;
+  const isEmpty = pieces.length === 0;
 
   return (
     <div className="space-y-6 pt-2 animate-in">
@@ -130,29 +130,31 @@ export default function Home() {
         </div>
       )}
 
-      {/* Today's plan */}
-      <section>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-display text-xl font-semibold">Today's Practice</h2>
-          <Link to="/practice" className="text-xs font-semibold text-primary flex items-center gap-0.5">
-            Start <ArrowRight className="w-3 h-3" />
-          </Link>
-        </div>
-        {todayTasks.length === 0 ? (
-          <div className="card p-6 text-center">
-            <Music2 className="w-8 h-8 mx-auto text-muted-foreground/40" />
-            <p className="text-sm text-muted-foreground mt-2">
-              {doneCount > 0 ? "Nice — you've finished everything for today! 🎉" : isEmpty ? 'No tasks scheduled for today. Enjoy a free practice day! 🎵' : 'No tasks scheduled. Plan something in the Planner.'}
-            </p>
+      {/* Today's plan — hidden for first-time users (no pieces yet) */}
+      {!isEmpty && (
+        <section>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-display text-xl font-semibold">Today's Practice</h2>
+            <Link to="/practice" className="text-xs font-semibold text-primary flex items-center gap-0.5">
+              Start <ArrowRight className="w-3 h-3" />
+            </Link>
           </div>
-        ) : (
-          <div className="space-y-2.5">
-            {todayTasks.slice(0, 4).map((t) => (
-              <TaskRow key={t.id} task={t} />
-            ))}
-          </div>
-        )}
-      </section>
+          {todayTasks.length === 0 ? (
+            <div className="card p-6 text-center">
+              <Music2 className="w-8 h-8 mx-auto text-muted-foreground/40" />
+              <p className="text-sm text-muted-foreground mt-2">
+                {doneCount > 0 ? "Nice — you've finished everything for today! 🎉" : 'No tasks scheduled. Plan something in the Planner.'}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {todayTasks.slice(0, 4).map((t) => (
+                <TaskRow key={t.id} task={t} />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Next event — single compact card, full management lives in the Planner */}
       {upcomingEvents.length > 0 && (() => {

@@ -49,19 +49,10 @@ export default function PracticeMode() {
           <div className="w-14 h-14 rounded-2xl bg-primary/10 grid place-items-center mx-auto mb-4">
             <Piano className="w-7 h-7 text-primary" />
           </div>
-          <h2 className="font-display text-xl font-semibold">Ready to start practicing?</h2>
+          <h2 className="font-display text-xl font-semibold">No practice tasks yet</h2>
           <p className="text-sm text-muted-foreground mt-2 max-w-sm mx-auto">
-            Practice Mode helps you complete your daily practice plan one task at a time, with a built-in timer and space to reflect after each session.
+            Add your first piece to get started.
           </p>
-          <div className="text-left mt-5 max-w-sm mx-auto">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">To get started:</p>
-            <ol className="space-y-2 text-sm text-foreground/90">
-              <li className="flex gap-2"><span className="font-semibold text-primary">1.</span> Go to the <span className="font-semibold">Planner</span>.</li>
-              <li className="flex gap-2"><span className="font-semibold text-primary">2.</span> Add your first piano piece and lesson notes.</li>
-              <li className="flex gap-2"><span className="font-semibold text-primary">3.</span> Cadence builds your weekly practice plan automatically.</li>
-              <li className="flex gap-2"><span className="font-semibold text-primary">4.</span> Return here to begin today's practice session.</li>
-            </ol>
-          </div>
           <button onClick={() => navigate('/planner')} className="btn-primary mt-6 w-full max-w-xs mx-auto">
             Go to Planner <ChevronLeft className="w-4 h-4 rotate-180" />
           </button>
