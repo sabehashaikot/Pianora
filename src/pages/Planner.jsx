@@ -80,8 +80,9 @@ export default function Planner() {
   const sectionsFor = (pieceId) => sections.filter((s) => s.piece_id === pieceId);
   const recommendations = buildRecommendations(pieces, sections, personalization);
 
-  // Smart week plan: seeds every day from lesson notes + lesson day, adapts to practice
-  const weekPlan = buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization, recordings);
+  // Smart week plan: seeds every day from lesson notes + lesson day, adapts to practice.
+  // Days before the account was created stay empty (no generated plan).
+  const weekPlan = buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization, recordings, userProfile?.created_date || null);
 
   const dayInfo = {};
   for (let i = 0; i < 7; i++) {

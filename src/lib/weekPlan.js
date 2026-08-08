@@ -152,11 +152,17 @@ const MINUTES_MAP = {
  * section is actually practiced. The plan is recomputed on every page load
  * so any change reshapes it instantly.
  */
-export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization, recordings) {
+export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization, recordings, accountCreatedDate) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const practiceSet = Array.isArray(practiceDays) && practiceDays.length ? new Set(practiceDays) : null;
   const baseBudget = MINUTES_MAP[dailyMinutes] || 30;
   const todayStr = todayDateStr();
+
+  // The account creation date — the user didn't have a Cadence account or
+  // assigned practice plan before this. Any day in the current week that
+  // falls before it stays completely empty (no items, no lesson, no warning),
+  // regardless of what day the account was created on.
+  const accountStart = accountCreatedDate ? String(accountCreatedDate).slice(0, 10) : null;
 
   // Paused pieces never appear in the plan.
   const activePieces = (pieces || []).filter((p) => !p.paused);
@@ -194,6 +200,14 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
 
   const map = {};
   days.forEach((d) => {
+    // Skip days before the account existed — no generated plan, no lesson,
+    // no carry-over, no warning. The planner only starts tracking from the
+    // account creation date forward.
+    if (accountStart && d < accountStart) {
+      map[d] = { items: [], isLesson: false, carryOverCount: 0, warning: null };
+      return;
+    }
+
     const [y, m, dd] = d.split('-').map(Number);
     const wdName = DOW_FULL[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()];
     const isLesson = !!(lessonDay && lessonDay === wdName);

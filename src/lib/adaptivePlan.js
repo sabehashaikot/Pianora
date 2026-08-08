@@ -54,6 +54,7 @@ export function buildTodayPlan(data) {
     profile?.daily_practice_minutes || '',
     personalization,
     recordings,
+    profile?.created_date || null,
   );
 
   const sel = weekPlan[today] || { items: [], isLesson: false };

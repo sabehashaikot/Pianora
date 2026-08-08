@@ -25,6 +25,8 @@ export async function seedInitialWeekPlan(profile, pieces, sections = [], goals 
     profile?.practice_days || [],
     profile?.daily_practice_minutes || '',
     personalization,
+    undefined,
+    profile?.created_date || null,
   );
 
   // Persist today's tasks so Practice Mode shows the first personalized plan
