@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Flame, Clock, Mic, CheckCircle, Music2, TrendingUp, Calendar, Play } from 'lucide-react';
-import { BarChart, Bar, XAxis, ResponsiveContainer, Tooltip } from 'recharts';
+import { Flame, Clock, CheckCircle, Music2, TrendingUp } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import {
-  calculateStreak, formatMinutes, formatDate, scoreColor, statusStyle, statusLabels,
+  calculateStreak, formatMinutes, statusStyle, statusLabels,
 } from '@/lib/practiceUtils';
+
+const STATUS_COMPLETION = { new: 0, learning: 25, improving: 50, confident: 75, mastered: 100 };
 
 export default function Progress() {
   const [loading, setLoading] = useState(true);
@@ -40,6 +42,13 @@ export default function Progress() {
   const totalMinutes = reflections.reduce((s, r) => s + (r.session_minutes || 0), 0);
   const sessionsCompleted = new Set(reflections.filter((r) => (r.session_minutes || 0) > 0).map((r) => r.practice_date)).size;
   const weekData = buildWeekData(reflections);
+  const pieceCompletion = pieces.map((p) => {
+    const pieceSections = sections.filter((s) => s.piece_id === p.id);
+    const completion = pieceSections.length === 0 ? 0 : Math.round(
+      pieceSections.reduce((sum, s) => sum + (STATUS_COMPLETION[s.status] || 0), 0) / pieceSections.length
+    );
+    return { title: p.title, completion };
+  });
 
   // most practiced pieces
   const pieceCounts = {};
@@ -85,6 +94,30 @@ export default function Progress() {
                 </div>
               );
             })}
+          </div>
+        </section>
+      )}
+
+      {/* Piece completion */}
+      {pieces.length > 0 && (
+        <section className="card p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <Music2 className="w-4 h-4 text-primary" />
+            <h2 className="font-semibold text-sm">Piece completion</h2>
+          </div>
+          <div style={{ height: Math.max(120, pieces.length * 44) }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={pieceCompletion} layout="vertical" margin={{ top: 0, right: 16, left: 0, bottom: 0 }}>
+                <XAxis type="number" domain={[0, 100]} hide />
+                <YAxis type="category" dataKey="title" tickLine={false} axisLine={false} width={110} tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} />
+                <Tooltip
+                  cursor={{ fill: 'hsl(var(--muted))' }}
+                  contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 4px 20px -8px rgba(0,0,0,0.2)', fontSize: 12 }}
+                  formatter={(v) => [`${v}%`, 'Complete']}
+                />
+                <Bar dataKey="completion" radius={[0, 6, 6, 0]} fill="hsl(var(--primary))" />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </section>
       )}
@@ -148,33 +181,6 @@ export default function Progress() {
           </div>
         </section>
       )}
-
-      {/* Recording timeline */}
-      <section>
-        <h2 className="font-display text-xl font-semibold mb-3">Recording timeline</h2>
-        {recordings.length === 0 ? (
-          <div className="card p-6 text-center">
-            <Mic className="w-8 h-8 mx-auto text-muted-foreground/40" />
-            <p className="text-sm text-muted-foreground mt-2">No recordings yet. Your first take starts the journey.</p>
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            {recordings.slice(0, 12).map((r) => (
-              <div key={r.id} className="card p-3.5 flex items-center gap-3">
-                <span className="grid place-items-center w-11 h-11 rounded-xl bg-primary/10 text-primary">
-                  <Play className="w-5 h-5 ml-0.5" />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-sm truncate">{r.piece_title}{r.section_name ? ` · ${r.section_name}` : ''}</p>
-                  <p className="text-xs text-muted-foreground">{formatDate(r.recorded_date, { month: 'short', day: 'numeric', year: 'numeric' })}</p>
-                </div>
-                {r.audio_url && <audio controls src={r.audio_url} className="h-8 max-w-[120px]" />}
-                <span className={`font-display text-lg font-bold ${scoreColor(r.overall_score)}`}>{r.overall_score}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
 
     </div>
   );
