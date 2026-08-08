@@ -1,4 +1,4 @@
-import { addDays, todayDateStr } from './practiceUtils';
+import { addDays, todayDateStr, localDateFromISO } from './practiceUtils';
 import { personalizePool, adjustedBudget } from './personalization';
 
 const DOW_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -161,8 +161,10 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
   // The account creation date — the user didn't have a Cadence account or
   // assigned practice plan before this. Any day in the current week that
   // falls before it stays completely empty (no items, no lesson, no warning),
-  // regardless of what day the account was created on.
-  const accountStart = accountCreatedDate ? String(accountCreatedDate).slice(0, 10) : null;
+  // regardless of what day the account was created on. The backend stores
+  // created_date in UTC, so we convert it to the user's local calendar date
+  // to avoid skipping the creation day itself in west-of-UTC timezones.
+  const accountStart = accountCreatedDate ? localDateFromISO(accountCreatedDate) : null;
 
   // Paused pieces never appear in the plan.
   const activePieces = (pieces || []).filter((p) => !p.paused);

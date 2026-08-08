@@ -9,6 +9,23 @@ export function todayDateStr() {
   return dateStr(new Date());
 }
 
+// Converts an ISO datetime string (stored in UTC by the backend, e.g.
+// "2026-08-08T05:16:00.000Z") to the user's LOCAL calendar date string
+// ("2026-08-07" for a Pacific-time user). Date-only strings (already a
+// local date) pass through unchanged. Without this, a user who creates
+// their account late in the day in a west-of-UTC timezone would see their
+// own creation day skipped because the UTC date is the next day.
+export function localDateFromISO(iso) {
+  if (!iso) return null;
+  const str = String(iso);
+  if (str.length === 10) return str;
+  const d = new Date(str);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export function addDays(iso, n) {
   const d = new Date(iso + 'T00:00:00');
   d.setDate(d.getDate() + n);
