@@ -13,6 +13,7 @@ import FirstPieceSetup from '@/components/planner/FirstPieceSetup';
 import EditPieceModal from '@/components/planner/EditPieceModal';
 import EditSectionModal from '@/components/planner/EditSectionModal';
 import EditTaskModal from '@/components/planner/EditTaskModal';
+import EditEventModal from '@/components/planner/EditEventModal';
 import { Modal, Label, Input, Textarea } from '@/components/planner/FormPrimitives';
 import { buildWeekPlan } from '@/lib/weekPlan';
 import { seedInitialWeekPlan } from '@/lib/seedInitialPlan';
@@ -40,6 +41,7 @@ export default function Planner() {
   const [editingPiece, setEditingPiece] = useState(null);
   const [editingSection, setEditingSection] = useState(null);
   const [editingTask, setEditingTask] = useState(null);
+  const [editingEvent, setEditingEvent] = useState(null);
   const [generating, setGenerating] = useState(false);
 
   const today = todayDateStr();
@@ -455,6 +457,13 @@ export default function Planner() {
                   </span>
                 )}
                 <button
+                  onClick={() => setEditingEvent(e)}
+                  className="p-1.5 text-muted-foreground hover:text-primary flex-shrink-0"
+                  aria-label="Edit event"
+                >
+                  <Pencil className="w-4 h-4" />
+                </button>
+                <button
                   onClick={() => deleteEvent(e)}
                   className="p-1.5 text-muted-foreground hover:text-destructive flex-shrink-0"
                   aria-label="Remove event"
@@ -484,6 +493,9 @@ export default function Planner() {
       )}
       {editingTask && (
         <EditTaskModal task={editingTask} pieces={pieces} onClose={() => setEditingTask(null)} onSaved={() => { setEditingTask(null); load(); }} />
+      )}
+      {editingEvent && (
+        <EditEventModal event={editingEvent} onClose={() => setEditingEvent(null)} onSaved={() => { setEditingEvent(null); load(); }} />
       )}
       {generating && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-background/90 backdrop-blur-sm">
