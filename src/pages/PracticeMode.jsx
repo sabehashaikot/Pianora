@@ -171,6 +171,7 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
   const [showReflection, setShowReflection] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [showEndEarly, setShowEndEarly] = useState(false);
+  const [completedTaskId, setCompletedTaskId] = useState(null);
   const timerRef = useRef(null);
 
   useEffect(() => {
@@ -224,6 +225,7 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
 
   const complete = async (isPartial) => {
     setCompleting(true);
+    let taskId = null;
     // Carry-over tasks are incomplete tasks from a previous day — mark the
     // ORIGINAL task complete so it stops carrying forward, rather than
     // creating a duplicate for today.
@@ -232,13 +234,15 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
         completed: !isPartial,
         completed_date: !isPartial ? new Date().toISOString() : null,
       });
+      taskId = task.carryOverTaskId;
     } else if (task.persistedId) {
       await base44.entities.PracticeTask.update(task.persistedId, {
         completed: !isPartial,
         completed_date: !isPartial ? new Date().toISOString() : null,
       });
+      taskId = task.persistedId;
     } else {
-      await base44.entities.PracticeTask.create({
+      const created = await base44.entities.PracticeTask.create({
         title: task.title,
         piece_id: task.piece_id || null,
         piece_title: task.piece_title || null,
@@ -251,11 +255,13 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
         completed: !isPartial,
         completed_date: !isPartial ? new Date().toISOString() : null,
       });
+      taskId = created?.id || null;
     }
     if (task.section_id) {
       const sec = await base44.entities.Section.get(task.section_id).catch(() => null);
       if (sec) await base44.entities.Section.update(task.section_id, { times_practiced: (sec.times_practiced || 0) + 1 });
     }
+    setCompletedTaskId(taskId);
     setCompleting(false);
     setShowEndEarly(false);
     setShowReflection(true);
@@ -276,20 +282,18 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
             piece_id: task.piece_id,
             piece_title: task.piece_title,
           });
-            // Adapt the practiced section's priority from the reflection so the
+            // Adapt the practiced item's priority from the reflection so the
             // adaptive planner visibly responds to the student's progress.
+            // Repertoire sections update the Section entity; manual tasks
+            // (scales, arpeggios, etc.) update the PracticeTask itself.
+            const stepUp = (p) => (p === 'low' ? 'medium' : p === 'medium' ? 'high' : 'high');
+            const stepDown = (p) => (p === 'high' ? 'medium' : p === 'medium' ? 'low' : 'low');
             if (task.section_id && data.difficulty) {
               try {
                 const sec = await base44.entities.Section.get(task.section_id);
                 if (sec) {
                   let priority = sec.priority || 'medium';
                   let needsMore = !!sec.needs_more_practice;
-                  // Step the priority one level based on the reflection.
-                  // Needs Work → step up (Low→Medium, Medium→High, High stays).
-                  // Easy → step down (High→Medium, Medium→Low, Low stays).
-                  // Comfortable → no change — the student is progressing fine.
-                  const stepUp = (p) => (p === 'low' ? 'medium' : p === 'medium' ? 'high' : 'high');
-                  const stepDown = (p) => (p === 'high' ? 'medium' : p === 'medium' ? 'low' : 'low');
                   if (data.difficulty === 'needs_work') {
                     priority = stepUp(priority);
                     needsMore = true;
@@ -301,7 +305,23 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
                   await base44.entities.Section.update(task.section_id, { priority, needs_more_practice: needsMore });
                 }
               } catch {}
+            } else if (!task.section_id && data.difficulty && completedTaskId) {
+              // Manual task: update the PracticeTask's priority directly.
+              try {
+                const taskRecord = await base44.entities.PracticeTask.get(completedTaskId);
+                if (taskRecord) {
+                  let priority = taskRecord.priority || 'medium';
+                  if (data.difficulty === 'needs_work') {
+                    priority = stepUp(priority);
+                  } else if (data.difficulty === 'easy') {
+                    priority = stepDown(priority);
+                  }
+                  // comfortable → no priority change
+                  await base44.entities.PracticeTask.update(completedTaskId, { priority });
+                }
+              } catch {}
             }
+            setCompletedTaskId(null);
             setShowReflection(false);
             onBack();
             onChanged();

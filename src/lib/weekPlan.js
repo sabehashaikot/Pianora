@@ -180,6 +180,18 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     simTimesPracticed[s.id] = s.times_practiced || 0;
   });
 
+  // Manual tasks (scales, arpeggios, warm-ups, etc.) — recurring custom
+  // tasks that exist outside the repertoire. Each tracks its own priority
+  // that adapts based on reflections, independent of sections. We find the
+  // latest PracticeTask for each title (tasks are sorted -assigned_date) to
+  // determine its current priority for future-day suggestions.
+  const manualTaskLatest = {};
+  (tasks || []).forEach((t) => {
+    if (!t.piece_id && !t.section_id && t.title && !manualTaskLatest[t.title]) {
+      manualTaskLatest[t.title] = t;
+    }
+  });
+
   const map = {};
   days.forEach((d) => {
     const [y, m, dd] = d.split('-').map(Number);
@@ -273,6 +285,31 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       if (nextSec && (simTimesPracticed[focusSec.id] || 0) > 0 && !carrySeen.has(nextSec.id)) {
         candidates.push(makeIntroItem(p, nextSec, focusSec.priority));
       }
+    });
+
+    // --- Manual tasks (scales, arpeggios, warm-ups, etc.) -----------------
+    // These recur on every practice day at their latest priority, which is
+    // stepped up/down by reflections in PracticeMode — same Easy /
+    // Comfortable / Needs Work logic as repertoire sections, but tracked on
+    // the PracticeTask itself (no Section entity).
+    Object.values(manualTaskLatest).forEach((latest) => {
+      if (carrySeen.has(latest.title)) return;
+      const priority = latest.priority || 'medium';
+      const baseMinutes = latest.estimated_minutes || 10;
+      const minutes = priority === 'high' ? baseMinutes + 5 : priority === 'low' ? Math.max(5, baseMinutes - 5) : baseMinutes;
+      const weight = priority === 'high' ? 4 : priority === 'medium' ? 3 : 2;
+      candidates.push({
+        key: latest.title,
+        piece_id: null,
+        piece_title: null,
+        section_id: null,
+        title: latest.title,
+        focus: latest.focus || '',
+        minutes,
+        weight,
+        priority,
+        type: latest.type || 'technique',
+      });
     });
 
     // --- Merge: fill within the daily minutes budget -----------------------
