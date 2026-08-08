@@ -73,9 +73,12 @@ function makeSectionItem(p, s, rec) {
 }
 
 // The "next" section — introduced as Low priority the day after the focus
-// section is first practiced. Gets less time so the student can begin
-// familiarizing themselves without neglecting the section that needs work.
-function makeIntroItem(p, s) {
+// section is first practiced. Time and priority adapt to the focus section's
+// reflection-adjusted priority: if the focus section needs work (High), the
+// intro gets less time and stays Low; if the focus section was Easy (Low),
+// the intro bumps to Medium to use the freed-up practice time.
+function makeIntroItem(p, s, focusPriority) {
+  const easyFocus = focusPriority === 'low';
   return {
     key: s.id,
     piece_id: p.id,
@@ -83,9 +86,9 @@ function makeIntroItem(p, s) {
     section_id: s.id,
     title: s.name,
     focus: s.focus || `Begin exploring ${s.name} — get familiar with the notes and rhythm.`,
-    minutes: 5 + (s.difficulty || 2) * 2,
-    weight: sectionWeight(s) * 0.4,
-    priority: 'low',
+    minutes: easyFocus ? 5 + (s.difficulty || 2) * 3 : 5 + (s.difficulty || 2) * 2,
+    weight: sectionWeight(s) * (easyFocus ? 0.6 : 0.4),
+    priority: easyFocus ? 'medium' : 'low',
   };
 }
 
@@ -151,7 +154,6 @@ const MINUTES_MAP = {
  */
 export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization, recordings) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  const weekStartStr = days[0];
   const practiceSet = Array.isArray(practiceDays) && practiceDays.length ? new Set(practiceDays) : null;
   const baseBudget = MINUTES_MAP[dailyMinutes] || 30;
   const todayStr = todayDateStr();
@@ -166,6 +168,16 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     pieceSections[p.id] = (sections || [])
       .filter((s) => s.piece_id === p.id)
       .sort((a, b) => (a.created_date || '').localeCompare(b.created_date || '') || (a.difficulty || 2) - (b.difficulty || 2));
+  });
+
+  // Simulated times_practiced — starts from DB values and increments as we
+  // walk forward through the week, so future days show the planned
+  // progression (e.g., Section B appears the day after Section A is first
+  // practiced). Past days are historical (DB is already accurate); today only
+  // increments if the student hasn't actually practiced yet.
+  const simTimesPracticed = {};
+  (sections || []).forEach((s) => {
+    simTimesPracticed[s.id] = s.times_practiced || 0;
   });
 
   const map = {};
@@ -235,9 +247,9 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       // Find the focus section: the first section that hasn't "graduated".
       // A section graduates when its priority is Low AND it's been practiced
       // at least 2 times — meaning the student reflected "Easy" enough to
-      // move on. This drives natural forward progression through the piece
-      // without requiring mastery of one section before starting the next.
-      let focusIdx = secs.findIndex((s) => !(s.priority === 'low' && (s.times_practiced || 0) >= 2));
+      // move on. Uses the SIMULATED times_practiced so future days show the
+      // planned progression (Section B appears after Section A is practiced).
+      let focusIdx = secs.findIndex((s) => !(s.priority === 'low' && (simTimesPracticed[s.id] || 0) >= 2));
       if (focusIdx === -1) {
         // All sections graduated — suggest a run-through to polish the piece.
         if (!carrySeen.has(p.id)) candidates.push(makeRunThrough(p, rec, ref));
@@ -255,11 +267,11 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       }
 
       // Introduce the next section as Low priority — only after the focus
-      // section has been practiced at least once, so the very first session
-      // contains only the focus section. This lets the student start making
-      // progress on new material while still reinforcing what needs work.
-      if (nextSec && (focusSec.times_practiced || 0) > 0 && !carrySeen.has(nextSec.id)) {
-        candidates.push(makeIntroItem(p, nextSec));
+      // section has been practiced at least once (simulated), so the very
+      // first session contains only the focus section, and Section B appears
+      // starting from the NEXT practice session.
+      if (nextSec && (simTimesPracticed[focusSec.id] || 0) > 0 && !carrySeen.has(nextSec.id)) {
+        candidates.push(makeIntroItem(p, nextSec, focusSec.priority));
       }
     });
 
@@ -320,6 +332,25 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     }
 
     map[d] = { items, isLesson, carryOverCount: carryOverItems.length, warning };
+
+    // Simulate: assume practice happens on practice days (today and future),
+    // incrementing the simulated counter for sections that were scheduled.
+    // Past days are historical (DB already reflects actual practice). Today
+    // only increments if the student hasn't actually practiced yet (no
+    // reflection with session_minutes > 0 for this date) — otherwise the
+    // DB already reflects today's practice and we'd double-count.
+    if (isPracticeDay && !isPastDay) {
+      const practicedToday = (reflections || []).some(
+        (r) => (r.practice_date || '').slice(0, 10) === d && (r.session_minutes || 0) > 0,
+      );
+      if (!practicedToday) {
+        items.forEach((item) => {
+          if (item.section_id && !item.carryOver) {
+            simTimesPracticed[item.section_id] = (simTimesPracticed[item.section_id] || 0) + 1;
+          }
+        });
+      }
+    }
   });
   return map;
 }
