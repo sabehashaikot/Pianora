@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Flame, Clock, Mic, BookOpen, TrendingUp, Calendar, Play } from 'lucide-react';
+import { Flame, Clock, Mic, CheckCircle, Music2, TrendingUp, Calendar, Play } from 'lucide-react';
 import { BarChart, Bar, XAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import {
-  calculateStreak, formatMinutes, formatDate, scoreColor,
+  calculateStreak, formatMinutes, formatDate, scoreColor, statusStyle, statusLabels,
 } from '@/lib/practiceUtils';
-import ReflectionGroup from '@/components/progress/ReflectionGroup';
-import ReflectionJournalModal from '@/components/progress/ReflectionJournalModal';
 
 export default function Progress() {
   const [loading, setLoading] = useState(true);
@@ -14,20 +12,22 @@ export default function Progress() {
   const [reflections, setReflections] = useState([]);
   const [pieces, setPieces] = useState([]);
   const [tasks, setTasks] = useState([]);
-  const [showAllReflections, setShowAllReflections] = useState(false);
+  const [sections, setSections] = useState([]);
 
   useEffect(() => {
     (async () => {
-      const [recs, refs, p, t] = await Promise.all([
+      const [recs, refs, p, t, secs] = await Promise.all([
         base44.entities.Recording.list('-recorded_date', 200),
         base44.entities.Reflection.list('-practice_date', 200),
         base44.entities.Piece.list(),
         base44.entities.PracticeTask.list('-assigned_date', 200),
+        base44.entities.Section.list('-created_date', 200),
       ]);
       setRecordings(recs || []);
       setReflections(refs || []);
       setPieces(p || []);
       setTasks(t || []);
+      setSections(secs || []);
       setLoading(false);
     })();
   }, []);
@@ -38,8 +38,8 @@ export default function Progress() {
 
   const streak = calculateStreak(reflections.map((r) => r.practice_date));
   const totalMinutes = reflections.reduce((s, r) => s + (r.session_minutes || 0), 0);
+  const sessionsCompleted = new Set(reflections.filter((r) => (r.session_minutes || 0) > 0).map((r) => r.practice_date)).size;
   const weekData = buildWeekData(reflections);
-  const reflectionGroups = groupReflectionsByDate(reflections);
 
   // most practiced pieces
   const pieceCounts = {};
@@ -59,11 +59,35 @@ export default function Progress() {
       </div>
 
       {/* Stats grid */}
-      <div className="grid grid-cols-3 gap-3">
-        <StatBig icon={Flame} value={streak} label="day streak" tone="accent" />
-        <StatBig icon={Clock} value={formatMinutes(totalMinutes)} label="total practice" tone="primary" />
-        <StatBig icon={Mic} value={recordings.length} label="recordings" tone="muted" />
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <StatBig icon={Clock} value={formatMinutes(totalMinutes)} label="practice time" tone="primary" />
+        <StatBig icon={CheckCircle} value={sessionsCompleted} label="sessions" tone="accent" />
+        <StatBig icon={Flame} value={streak} label="day streak" tone="violet" />
+        <StatBig icon={Music2} value={pieces.length} label="pieces" tone="muted" />
       </div>
+
+      {/* Section progress */}
+      {sections.length > 0 && (
+        <section className="card p-5">
+          <h2 className="font-semibold text-sm mb-3">Section progress</h2>
+          <div className="space-y-2.5">
+            {['new', 'learning', 'improving', 'confident', 'mastered'].map((status) => {
+              const count = sections.filter((s) => s.status === status).length;
+              if (count === 0) return null;
+              const pct = Math.round((count / sections.length) * 100);
+              return (
+                <div key={status} className="flex items-center gap-3">
+                  <span className={`pill ${statusStyle[status]} w-20 justify-center`}>{statusLabels[status]}</span>
+                  <div className="flex-1 h-2 rounded-full bg-secondary overflow-hidden">
+                    <div className="h-full bg-primary rounded-full" style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="text-xs text-muted-foreground tabular-nums w-6 text-right">{count}</span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Weekly chart */}
       <section className="card p-5">
@@ -152,34 +176,6 @@ export default function Progress() {
         )}
       </section>
 
-      {/* Recent Reflections */}
-      <section>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-display text-xl font-semibold">Recent reflections</h2>
-          {reflectionGroups.length > 2 && (
-            <button onClick={() => setShowAllReflections(true)} className="text-xs font-semibold text-primary hover:underline">
-              View all
-            </button>
-          )}
-        </div>
-        {reflectionGroups.length === 0 ? (
-          <div className="card p-6 text-center">
-            <BookOpen className="w-8 h-8 mx-auto text-muted-foreground/40" />
-            <p className="text-sm text-muted-foreground mt-2">Reflect after practice to see your thinking evolve.</p>
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            {reflectionGroups.slice(0, 2).map((g) => (
-              <ReflectionGroup key={g.date} date={g.date} reflections={g.reflections} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {showAllReflections && (
-        <ReflectionJournalModal groups={reflectionGroups} onClose={() => setShowAllReflections(false)} />
-      )}
-
     </div>
   );
 }
@@ -200,17 +196,6 @@ function StatBig({ icon: Icon, value, label, tone }) {
       <p className="text-xs text-muted-foreground mt-1">{label}</p>
     </div>
   );
-}
-
-function groupReflectionsByDate(reflections) {
-  const sorted = [...reflections].sort((a, b) => (b.practice_date || '').localeCompare(a.practice_date || ''));
-  const groups = {};
-  sorted.forEach((r) => {
-    const date = r.practice_date || 'Unknown';
-    if (!groups[date]) groups[date] = [];
-    groups[date].push(r);
-  });
-  return Object.entries(groups).map(([date, refs]) => ({ date, reflections: refs }));
 }
 
 function buildWeekData(reflections) {
