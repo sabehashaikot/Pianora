@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import {
-  Plus, Music2, ChevronDown, ChevronRight, Trash2, Lightbulb, X, Sparkles, Target, Loader2,
+  Plus, Music2, ChevronDown, ChevronRight, Trash2, Lightbulb, Sparkles, Target, Loader2, Pencil,
 } from 'lucide-react';
 import {
   todayDateStr, addDays, statusStyle, statusLabels, formatDate, priorityStyle,
@@ -10,6 +10,10 @@ import { mergeWithCachedProfile } from '@/lib/profileCache';
 import WeekCalendar from '@/components/planner/WeekCalendar';
 import DayPlan from '@/components/planner/DayPlan';
 import FirstPieceSetup from '@/components/planner/FirstPieceSetup';
+import EditPieceModal from '@/components/planner/EditPieceModal';
+import EditSectionModal from '@/components/planner/EditSectionModal';
+import EditTaskModal from '@/components/planner/EditTaskModal';
+import { Modal, Label, Input, Textarea } from '@/components/planner/FormPrimitives';
 import { buildWeekPlan } from '@/lib/weekPlan';
 import { seedInitialWeekPlan } from '@/lib/seedInitialPlan';
 import { getPersonalization, getUpcomingEvents, EVENT_META, daysUntil } from '@/lib/personalization';
@@ -33,6 +37,9 @@ export default function Planner() {
   const [addingSectionFor, setAddingSectionFor] = useState(null);
   const [showAddEvent, setShowAddEvent] = useState(false);
   const [addingTaskFor, setAddingTaskFor] = useState(null);
+  const [editingPiece, setEditingPiece] = useState(null);
+  const [editingSection, setEditingSection] = useState(null);
+  const [editingTask, setEditingTask] = useState(null);
   const [generating, setGenerating] = useState(false);
 
   const today = todayDateStr();
@@ -301,6 +308,16 @@ export default function Planner() {
           items={dayItems}
           onToggle={toggleTask}
           onAdd={() => setAddingTaskFor(selectedDay)}
+          onEdit={(item) => {
+            const task = tasks.find((t) => t.id === item.persistedId);
+            if (task) setEditingTask(task);
+          }}
+          onDelete={async (item) => {
+            if (!item.persistedId) return;
+            if (!confirm(`Delete "${item.title}"? This removes it from your future practice plan.`)) return;
+            await base44.entities.PracticeTask.delete(item.persistedId).catch(() => {});
+            load();
+          }}
         />
       </section>
 
@@ -332,6 +349,13 @@ export default function Planner() {
                     {p.composer || '—'}{p.key_signature ? ` · ${p.key_signature}` : ''}
                   </p>
                 </div>
+                <button
+                  onClick={(e) => { e.stopPropagation(); setEditingPiece(p); }}
+                  className="p-1.5 text-muted-foreground hover:text-primary flex-shrink-0"
+                  aria-label="Edit piece"
+                >
+                  <Pencil className="w-4 h-4" />
+                </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); deletePiece(p); }}
                   className="p-1.5 text-muted-foreground hover:text-destructive flex-shrink-0"
@@ -373,9 +397,14 @@ export default function Planner() {
                           </button>
                         </div>
                       </div>
-                      <button onClick={() => deleteSection(s.id, load)} className="p-1.5 text-muted-foreground hover:text-destructive">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button onClick={() => setEditingSection(s)} className="p-1.5 text-muted-foreground hover:text-primary">
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button onClick={() => deleteSection(s.id, load)} className="p-1.5 text-muted-foreground hover:text-destructive">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                   {secs.length === 0 && <p className="text-xs text-muted-foreground py-1">No sections yet. Break this piece down to practice strategically.</p>}
@@ -447,6 +476,15 @@ export default function Planner() {
       {addingTaskFor && (
         <AddTaskModal date={addingTaskFor} pieces={pieces} onClose={() => setAddingTaskFor(null)} onSaved={() => { setAddingTaskFor(null); load(); }} />
       )}
+      {editingPiece && (
+        <EditPieceModal piece={editingPiece} onClose={() => setEditingPiece(null)} onSaved={() => { setEditingPiece(null); load(); }} />
+      )}
+      {editingSection && (
+        <EditSectionModal section={editingSection} onClose={() => setEditingSection(null)} onSaved={() => { setEditingSection(null); load(); }} />
+      )}
+      {editingTask && (
+        <EditTaskModal task={editingTask} pieces={pieces} onClose={() => setEditingTask(null)} onSaved={() => { setEditingTask(null); load(); }} />
+      )}
       {generating && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-background/90 backdrop-blur-sm">
           <div className="flex flex-col items-center text-center px-6">
@@ -512,8 +550,10 @@ function buildRecommendations(pieces, sections, personalization) {
 }
 
 function deleteSection(id, reload) {
-  if (!confirm('Delete this section?')) return;
-  base44.entities.Section.delete(id).then(reload);
+  if (!confirm('Delete this section? Tasks for this section will also be removed from future planning.')) return;
+  base44.entities.Section.delete(id).then(() => {
+    base44.entities.PracticeTask.deleteMany({ section_id: id }).catch(() => {}).then(reload);
+  });
 }
 
 function goalTypeLabel(t) {
@@ -715,39 +755,5 @@ function AddTaskModal({ date, pieces, onClose, onSaved }) {
         <Plus className="w-4 h-4" /> {saving ? 'Saving…' : 'Add task'}
       </button>
     </Modal>
-  );
-}
-
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-4" onClick={onClose}>
-      <div className="w-full max-w-md bg-card rounded-t-3xl sm:rounded-3xl p-5 space-y-3 max-h-[90vh] overflow-y-auto animate-in" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between sticky -top-5 -mx-5 px-5 pt-2 pb-2 bg-card">
-          <h3 className="font-display text-lg font-semibold">{title}</h3>
-          <button onClick={onClose} className="p-1.5 rounded-full hover:bg-secondary"><X className="w-5 h-5" /></button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function Label({ children }) {
-  return <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{children}</label>;
-}
-function Input({ label, value, onChange, placeholder }) {
-  return (
-    <div>
-      <Label>{label}</Label>
-      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
-    </div>
-  );
-}
-function Textarea({ label, value, onChange, placeholder }) {
-  return (
-    <div>
-      <Label>{label}</Label>
-      <textarea value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} rows={2} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring" />
-    </div>
   );
 }
