@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { User as UserIcon, GraduationCap, Clock, Trophy, Calendar, Target, Pencil, Check, Loader2 } from 'lucide-react';
+import { GraduationCap, Clock, Trophy, Calendar, Target, Pencil, Check, Loader2 } from 'lucide-react';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -18,7 +18,6 @@ export default function PracticeProfileCard({ user, onUpdated }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [form, setForm] = useState({
-    username: '',
     grade: 6,
     years_playing: 1,
     skill_level: 'Beginner',
@@ -29,7 +28,6 @@ export default function PracticeProfileCard({ user, onUpdated }) {
   useEffect(() => {
     if (user) {
       setForm({
-        username: user.username || '',
         grade: user.grade || 6,
         years_playing: user.years_playing || 1,
         skill_level: user.skill_level || 'Beginner',
@@ -44,7 +42,6 @@ export default function PracticeProfileCard({ user, onUpdated }) {
     setError('');
     try {
       await base44.auth.updateMe({
-        username: form.username,
         grade: Number(form.grade),
         years_playing: Number(form.years_playing),
         skill_level: form.skill_level,
@@ -56,7 +53,6 @@ export default function PracticeProfileCard({ user, onUpdated }) {
       const updatedUser = freshUser || { ...user, ...form };
       if (onUpdated) onUpdated(updatedUser);
       setForm({
-        username: updatedUser.username || '',
         grade: updatedUser.grade || 6,
         years_playing: updatedUser.years_playing || 1,
         skill_level: updatedUser.skill_level || 'Beginner',
@@ -71,7 +67,6 @@ export default function PracticeProfileCard({ user, onUpdated }) {
   };
 
   const fields = [
-    { icon: UserIcon, label: 'Username', value: form.username || '—' },
     { icon: GraduationCap, label: 'Grade', value: `Grade ${form.grade}` },
     { icon: Clock, label: 'Years playing', value: `${form.years_playing} yr` },
     { icon: Trophy, label: 'Skill level', value: form.skill_level },
@@ -112,16 +107,6 @@ export default function PracticeProfileCard({ user, onUpdated }) {
         </div>
       ) : (
         <div className="space-y-3">
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Username</label>
-            <input
-              type="text"
-              value={form.username}
-              onChange={(e) => setForm({ ...form, username: e.target.value })}
-              placeholder="pianist_alex"
-              className="mt-1 w-full rounded-2xl border border-input bg-background px-3 py-2.5 text-sm"
-            />
-          </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Grade</label>
