@@ -41,6 +41,10 @@
         "Saturday",
         "Sunday"
       ]
+    },
+    "avatar_url": {
+      "type": "string",
+      "description": "Profile picture URL"
     }
   },
   "required": [
