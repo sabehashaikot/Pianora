@@ -92,6 +92,27 @@ function makeIntroItem(p, s, focusPriority) {
   };
 }
 
+function makeReviewItem(p, s) {
+  const priority = s.needs_more_practice ? 'high' : (s.priority || 'low');
+  const baseMinutes = 4 + (s.difficulty || 2) * 2;
+  const minutes = priority === 'high' ? baseMinutes + 3 : priority === 'low' ? Math.max(4, baseMinutes - 2) : baseMinutes;
+  const focus = s.needs_more_practice
+    ? `${s.focus || s.name} — still needs work, review carefully.`
+    : `${s.focus || `Review ${s.name}`} — keep it fresh.`;
+  return {
+    key: 'review:' + s.id,
+    piece_id: p.id,
+    piece_title: p.title,
+    section_id: s.id,
+    title: `Review · ${s.name}`,
+    focus,
+    minutes,
+    weight: priority === 'high' ? 6 : priority === 'medium' ? 3 : 1.5,
+    priority,
+    isReview: true,
+  };
+}
+
 function makeRunThrough(p, rec, ref) {
   let w = pieceWeight(p);
   let f = p.teacher_notes || 'Polishing & musicality — aim for one expressive full pass.';
@@ -187,8 +208,12 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
   // practiced). Past days are historical (DB is already accurate); today only
   // increments if the student hasn't actually practiced yet.
   const simTimesPracticed = {};
+  const simNextReview = {};
+  const simReviewInterval = {};
   (sections || []).forEach((s) => {
     simTimesPracticed[s.id] = s.times_practiced || 0;
+    simNextReview[s.id] = s.next_review_date || null;
+    simReviewInterval[s.id] = s.review_interval || 0;
   });
 
   // Manual tasks (scales, arpeggios, warm-ups, etc.) — recurring custom
@@ -289,13 +314,29 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       // planned progression (Section B appears after Section A is practiced).
       let focusIdx = secs.findIndex((s) => !(s.priority === 'low' && (simTimesPracticed[s.id] || 0) >= 2));
       if (focusIdx === -1) {
-        // All sections graduated — suggest a run-through to polish the piece.
+        // All sections graduated — add due spaced-review items, then a run-through.
+        secs.forEach((s) => {
+          const rd = simNextReview[s.id];
+          if (rd && rd <= d && !carrySeen.has(s.id)) {
+            candidates.push(makeReviewItem(p, s));
+          }
+        });
         if (!carrySeen.has(p.id)) candidates.push(makeRunThrough(p, rec, ref));
         return;
       }
 
       const focusSec = secs[focusIdx];
       const nextSec = secs[focusIdx + 1];
+
+      // Spaced review: graduated sections before the focus whose next review
+      // date is due today. Easy sections review less often (interval grows),
+      // Needs Work sections review daily (interval = 1).
+      secs.slice(0, focusIdx).forEach((s) => {
+        const rd = simNextReview[s.id];
+        if (rd && rd <= d && !carrySeen.has(s.id)) {
+          candidates.push(makeReviewItem(p, s));
+        }
+      });
 
       // Include the focus section with its stored priority (which the
       // reflection updates after each practice session).
@@ -415,6 +456,20 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
         items.forEach((item) => {
           if (item.section_id && !item.carryOver) {
             simTimesPracticed[item.section_id] = (simTimesPracticed[item.section_id] || 0) + 1;
+            if (item.isReview) {
+              // Spaced review practiced → grow interval (assume Easy), schedule next.
+              const cur = simReviewInterval[item.section_id] || 1;
+              const next = Math.min(Math.max(cur * 2, 2), 21);
+              simReviewInterval[item.section_id] = next;
+              simNextReview[item.section_id] = addDays(d, next);
+            } else {
+              // Focus section graduates in simulation → seed its review schedule.
+              const sd = (sections || []).find((s) => s.id === item.section_id);
+              if (sd && sd.priority === 'low' && (simTimesPracticed[item.section_id] || 0) >= 2 && !simNextReview[item.section_id]) {
+                simReviewInterval[item.section_id] = 2;
+                simNextReview[item.section_id] = addDays(d, 2);
+              }
+            }
           }
         });
       }

@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Check, Clock, Mic, StickyNote, ChevronLeft, Play, Pause, RotateCcw, Flag, Piano, X } from 'lucide-react';
-import { todayDateStr, priorityStyle, formatDuration } from '@/lib/practiceUtils';
+import { todayDateStr, addDays, priorityStyle, formatDuration } from '@/lib/practiceUtils';
 import ReflectionForm from '@/components/ReflectionForm';
 import { EVENT_META } from '@/lib/personalization';
 import { loadPracticeData, buildTodayPlan } from '@/lib/adaptivePlan';
@@ -285,15 +285,29 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
                 if (sec) {
                   let priority = sec.priority || 'medium';
                   let needsMore = !!sec.needs_more_practice;
+                  let reviewInterval = sec.review_interval || 0;
+                  let nextReviewDate = sec.next_review_date || null;
                   if (data.difficulty === 'needs_work') {
                     priority = stepUp(priority);
                     needsMore = true;
+                    reviewInterval = 1;
+                    nextReviewDate = addDays(todayDateStr(), 1);
                   } else if (data.difficulty === 'easy') {
                     priority = stepDown(priority);
                     needsMore = false;
+                    reviewInterval = reviewInterval <= 1 ? 2 : Math.min(reviewInterval * 2, 21);
+                    nextReviewDate = addDays(todayDateStr(), reviewInterval);
+                  } else {
+                    // comfortable → moderate interval, no priority change
+                    reviewInterval = Math.min(Math.max(reviewInterval || 2, 2), 3);
+                    nextReviewDate = addDays(todayDateStr(), reviewInterval);
                   }
-                  // comfortable → no priority change
-                  await base44.entities.Section.update(task.section_id, { priority, needs_more_practice: needsMore });
+                  await base44.entities.Section.update(task.section_id, {
+                    priority,
+                    needs_more_practice: needsMore,
+                    review_interval: reviewInterval,
+                    next_review_date: nextReviewDate,
+                  });
                 }
               } catch {}
             } else if (!task.section_id && data.difficulty && completedTaskId) {

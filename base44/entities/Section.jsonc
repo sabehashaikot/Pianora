@@ -50,6 +50,16 @@
     "needs_more_practice": {
       "type": "boolean",
       "default": false
+    },
+    "next_review_date": {
+      "type": "string",
+      "format": "date",
+      "description": "When this graduated section should next be reviewed (spaced repetition)"
+    },
+    "review_interval": {
+      "type": "integer",
+      "default": 0,
+      "description": "Days between spaced reviews; grows when marked Easy, resets on Needs Work"
     }
   },
   "required": [
