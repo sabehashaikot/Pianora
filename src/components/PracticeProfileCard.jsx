@@ -22,7 +22,7 @@ export default function PracticeProfileCard({ user, onUpdated }) {
     grade: 6,
     years_playing: 1,
     skill_level: 'Beginner',
-    lesson_day: 'Monday',
+    lesson_day: '',
     primary_goal: '',
   });
 
@@ -33,7 +33,7 @@ export default function PracticeProfileCard({ user, onUpdated }) {
         grade: user.grade || 6,
         years_playing: user.years_playing || 1,
         skill_level: user.skill_level || 'Beginner',
-        lesson_day: user.lesson_day || 'Monday',
+        lesson_day: user.lesson_day || '',
         primary_goal: user.primary_goal || '',
       });
     }
@@ -48,7 +48,7 @@ export default function PracticeProfileCard({ user, onUpdated }) {
         grade: Number(form.grade),
         years_playing: Number(form.years_playing),
         skill_level: form.skill_level,
-        lesson_day: form.lesson_day,
+        lesson_day: form.lesson_day || null,
         primary_goal: form.primary_goal || null,
       });
       // Re-fetch the user to ensure we have the latest persisted data.
@@ -60,7 +60,7 @@ export default function PracticeProfileCard({ user, onUpdated }) {
         grade: updatedUser.grade || 6,
         years_playing: updatedUser.years_playing || 1,
         skill_level: updatedUser.skill_level || 'Beginner',
-        lesson_day: updatedUser.lesson_day || 'Monday',
+        lesson_day: updatedUser.lesson_day || '',
         primary_goal: updatedUser.primary_goal || '',
       });
       setEditing(false);
@@ -75,7 +75,7 @@ export default function PracticeProfileCard({ user, onUpdated }) {
     { icon: GraduationCap, label: 'Grade', value: `Grade ${form.grade}` },
     { icon: Clock, label: 'Years playing', value: `${form.years_playing} yr` },
     { icon: Trophy, label: 'Skill level', value: form.skill_level },
-    { icon: Calendar, label: 'Lesson day', value: form.lesson_day },
+    { icon: Calendar, label: 'Lesson day', value: form.lesson_day || 'No lesson day' },
     { icon: Target, label: 'Primary goal', value: form.primary_goal || 'Not set' },
   ];
 
@@ -146,6 +146,7 @@ export default function PracticeProfileCard({ user, onUpdated }) {
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Lesson day</label>
               <select value={form.lesson_day} onChange={(e) => setForm({ ...form, lesson_day: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-3 py-2.5 text-sm">
+                <option value="">No lesson day</option>
                 {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
               </select>
             </div>

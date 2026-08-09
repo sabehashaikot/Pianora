@@ -31,7 +31,7 @@ export default function Register() {
     skill_level: "Beginner",
     years_playing: "1–2 years",
     takes_lessons: true,
-    lesson_day: "Monday",
+    lesson_day: "",
     daily_practice_minutes: "30 minutes",
     practice_days: ["Monday", "Wednesday", "Friday"],
     primary_goal: "",
@@ -130,10 +130,6 @@ export default function Register() {
       setError("Please choose your primary goal");
       return;
     }
-    if (profile.takes_lessons && !profile.lesson_day) {
-      setError("Please select your lesson day");
-      return;
-    }
     setLoading(true);
     try {
       const savedUsername = username || (() => {
@@ -145,7 +141,7 @@ export default function Register() {
         years_playing: profile.years_playing,
         skill_level: profile.skill_level,
         takes_lessons: !!profile.takes_lessons,
-        lesson_day: profile.takes_lessons ? profile.lesson_day : null,
+        lesson_day: profile.takes_lessons && profile.lesson_day ? profile.lesson_day : null,
         daily_practice_minutes: profile.daily_practice_minutes,
         practice_days: profile.practice_days || [],
         primary_goal: profile.primary_goal,
@@ -298,6 +294,7 @@ export default function Register() {
                 onChange={(e) => setProfile({ ...profile, lesson_day: e.target.value })}
                 className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               >
+                <option value="">No lesson day</option>
                 {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
               </select>
             </div>
