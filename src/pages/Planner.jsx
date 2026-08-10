@@ -251,9 +251,6 @@ export default function Planner() {
           <h1 className="font-display text-2xl font-semibold text-primary">Practice Planner</h1>
           <p className="text-sm text-muted-foreground">Your weekly practice plan</p>
         </div>
-        <button onClick={() => setShowAddPiece(true)} className="grid place-items-center w-7 h-7 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 active:scale-95">
-          <Plus className="w-4 h-4" />
-        </button>
       </div>
 
       {/* Personalized focus banner */}
