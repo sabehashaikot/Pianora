@@ -55,7 +55,7 @@ export default function Recording() {
       const prev = prevRecs && prevRecs[0];
 
       const res = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are Cadence, a supportive piano practice coach for a teenage student (ages 11-18). A student just recorded themselves playing "${piece.title}" by ${piece.composer || 'an unknown composer'} (difficulty ${piece.difficulty || 2}/5, key ${piece.key_signature || 'unknown'})${section ? `, focusing on the section "${section.name}" (${section.focus || 'general focus'})` : ''}.
+        prompt: `You are Pianora, a supportive piano practice coach for a teenage student (ages 11-18). A student just recorded themselves playing "${piece.title}" by ${piece.composer || 'an unknown composer'} (difficulty ${piece.difficulty || 2}/5, key ${piece.key_signature || 'unknown'})${section ? `, focusing on the section "${section.name}" (${section.focus || 'general focus'})` : ''}.
 
 ${prev ? `Their previous recording scored ${prev.overall_score}/100 overall. Help them see growth.` : 'This appears to be their first recording of this piece.'}
 

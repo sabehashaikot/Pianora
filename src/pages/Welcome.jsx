@@ -14,7 +14,7 @@ export default function Welcome() {
         <div className="w-20 h-20 rounded-full border-2 border-primary/30 bg-primary/5 grid place-items-center mb-6">
           <Music2 className="w-8 h-8 text-primary" />
         </div>
-        <h1 className="font-display text-2xl font-semibold text-foreground mb-8">Welcome to Cadence</h1>
+        <h1 className="font-display text-2xl font-semibold text-foreground mb-8">Welcome to Pianora</h1>
         <div className="w-full space-y-3">
           <button
             onClick={() => navigate("/login" + qs)}

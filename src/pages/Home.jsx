@@ -51,7 +51,7 @@ export default function Home() {
           <div className="card p-6 bg-gradient-to-br from-primary/8 to-transparent">
             <div className="flex items-center gap-2 mb-1">
               <span className="text-2xl">🎹</span>
-              <h1 className="font-display text-2xl font-semibold">Welcome to Cadence!</h1>
+              <h1 className="font-display text-2xl font-semibold">Welcome to Pianora!</h1>
             </div>
             <p className="text-sm text-muted-foreground mb-4">
               Let's build your personalized practice plan. To get started, add your first piece.

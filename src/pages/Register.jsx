@@ -227,7 +227,7 @@ export default function Register() {
     return (
       <AuthShell>
         <h1 className="font-display text-2xl font-semibold">Profile setup</h1>
-        <p className="text-sm text-muted-foreground mt-1 mb-6">A few details so Cadence can tailor your practice.</p>
+        <p className="text-sm text-muted-foreground mt-1 mb-6">A few details so Pianora can tailor your practice.</p>
 
         {error && <div className="mb-4 p-3 rounded-2xl bg-destructive/10 text-destructive text-sm">{error}</div>}
 
@@ -367,7 +367,7 @@ export default function Register() {
       }
     >
       <h1 className="font-display text-2xl font-semibold">Create your account</h1>
-      <p className="text-sm text-muted-foreground mt-1 mb-6">Start your practice journey with Cadence.</p>
+      <p className="text-sm text-muted-foreground mt-1 mb-6">Start your practice journey with Pianora.</p>
 
       <button
         onClick={handleGoogle}

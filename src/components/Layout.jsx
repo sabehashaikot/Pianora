@@ -23,7 +23,7 @@ export default function Layout() {
               <span className="grid place-items-center w-9 h-9 rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/30">
                 <Music2 className="w-5 h-5" />
               </span>
-              <span className="font-display text-xl font-semibold tracking-tight">Cadence</span>
+              <span className="font-display text-xl font-semibold tracking-tight">Pianora</span>
             </button>
             <button
               onClick={() => navigate('/profile')}
