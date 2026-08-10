@@ -252,7 +252,7 @@ export default function Planner() {
           <p className="text-sm text-muted-foreground">Your weekly practice plan</p>
         </div>
         <button onClick={() => setShowAddPiece(true)} className="btn-primary px-4 py-2.5">
-          <Plus className="w-4 h-4" /> Piece
+          <Plus className="w-4 h-4" />
         </button>
       </div>
 
@@ -328,7 +328,7 @@ export default function Planner() {
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-semibold text-primary">Pieces & Sections</h2>
           <button onClick={() => setShowAddPiece(true)} className="btn-primary px-4 py-2.5">
-            <Plus className="w-4 h-4" /> Piece
+            <Plus className="w-4 h-4" />
           </button>
         </div>
         {loading && <div className="text-center py-6 text-muted-foreground text-sm">Loading…</div>}
@@ -430,7 +430,7 @@ export default function Planner() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-semibold text-primary">Events</h2>
-          <button onClick={() => setShowAddEvent(true)} className="grid place-items-center w-7 h-7 rounded-full bg-secondary text-primary active:scale-95">
+          <button onClick={() => setShowAddEvent(true)} className="grid place-items-center w-7 h-7 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 active:scale-95">
             <Plus className="w-4 h-4" />
           </button>
         </div>
