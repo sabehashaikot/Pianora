@@ -58,7 +58,7 @@ export default function Onboarding() {
     try {
       await base44.auth.updateMe({ onboarding_completed: true });
     } catch {}
-    window.location.href = '/';
+    window.location.href = '/setup-practice';
   };
 
   return (

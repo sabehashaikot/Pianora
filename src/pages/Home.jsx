@@ -48,16 +48,14 @@ export default function Home() {
     <div className="space-y-6 pt-2 animate-in">
       <section>
         {isEmpty ? (
-          <div className="card p-6 bg-gradient-to-br from-primary/8 to-transparent">
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-2xl">🎹</span>
-              <h1 className="font-display text-2xl font-semibold">Welcome to Pianora!</h1>
-            </div>
-            <p className="text-sm text-muted-foreground mb-4">
-              Let's build your personalized practice plan. To get started, add your first piece.
+          <div className="card p-6 text-center bg-gradient-to-br from-primary/8 to-transparent">
+            <span className="text-3xl">🎹</span>
+            <h1 className="font-display text-xl font-semibold mt-2">No pieces yet</h1>
+            <p className="text-sm text-muted-foreground mt-1 mb-4">
+              Add a piece to generate your personalized practice plan.
             </p>
             <Link to="/planner?action=addPiece" className="btn-primary w-full">
-              <Plus className="w-4 h-4" /> Add First Piece
+              <Plus className="w-4 h-4" /> Add Your First Piece
             </Link>
           </div>
         ) : (
