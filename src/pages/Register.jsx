@@ -153,7 +153,7 @@ export default function Register() {
       try { sessionStorage.removeItem('cadence_reg_username'); } catch {}
       try { sessionStorage.removeItem('cadence_reg_password'); } catch {}
       try { sessionStorage.removeItem('cadence_reg_email'); } catch {}
-      window.location.href = returnTo;
+      window.location.href = '/onboarding';
     } catch (err) {
       setLoading(false);
       setError(err.message || "Could not save your profile");

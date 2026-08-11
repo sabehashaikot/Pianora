@@ -45,6 +45,11 @@
     "avatar_url": {
       "type": "string",
       "description": "Profile picture URL"
+    },
+    "onboarding_completed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the user has completed or skipped the post-registration onboarding tour"
     }
   },
   "required": [
