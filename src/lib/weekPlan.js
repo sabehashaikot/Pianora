@@ -264,8 +264,10 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
   const simLastIntroducedDate = {};
   (sections || []).forEach((s) => { simLastPracticed[s.id] = null; });
   (tasks || []).forEach((t) => {
-    if (t.section_id && t.completed) {
-      const dt = (t.completed_date || t.assigned_date || '').slice(0, 10);
+    if (t.section_id && t.completed && t.completed_date) {
+      // completed_date is a UTC timestamp — convert to the user's local calendar
+      // date so the "days since last practiced" math stays correct west of UTC.
+      const dt = localDateFromISO(t.completed_date);
       if (dt && (!simLastPracticed[t.section_id] || dt > simLastPracticed[t.section_id])) {
         simLastPracticed[t.section_id] = dt;
       }
@@ -285,6 +287,16 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
   (reflections || []).forEach((r) => {
     if ((r.practice_date || '').slice(0, 10) === todayStr && (r.session_minutes || 0) > 0 && r.piece_id) {
       pieceWorkedToday.add(r.piece_id);
+    }
+  });
+
+  // Sections the student already completed today (their DB times_practiced
+  // already counts today's session). Used to keep the forward simulation from
+  // double-counting a section that was practiced but not yet reflected on.
+  const sectionsCompletedToday = new Set();
+  (tasks || []).forEach((t) => {
+    if (t.completed && t.section_id && (t.assigned_date || '').slice(0, 10) === todayStr) {
+      sectionsCompletedToday.add(t.section_id);
     }
   });
 
@@ -413,14 +425,19 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       });
 
       // Active (non-graduated) sections: due by priority frequency, measured
-      // from the last day the section was actually practiced.
+      // from the last day the section was actually practiced. A section that
+      // has been practiced exactly once is ALWAYS due on the next practice day
+      // — its required next-day reinforcement — regardless of priority. Only
+      // after that review does the reflection-driven spacing take over, so a
+      // section never disappears after a single practice.
       secs.forEach((s) => {
         if (carrySeen.has(s.id)) return;
         const times = simTimesPracticed[s.id] || 0;
         if (isGraduated(s, times)) return;
         const last = simLastPracticed[s.id];
         if (last == null) return; // unpracticed — introduced below
-        if (daysBetween(last, d) >= sectionIntervalDays(s.priority || 'medium')) {
+        const needsNextDayReview = times === 1 && d > last;
+        if (needsNextDayReview || daysBetween(last, d) >= sectionIntervalDays(s.priority || 'medium')) {
           pieceDue.push(makeSectionItem(p, s, recordingTrend(p.id, s.id, recordings) || rec));
         }
       });
@@ -560,6 +577,9 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       if (!practicedThisDay) {
         items.forEach((item) => {
           if (item.section_id && !item.carryOver) {
+            // Don't double-count a section the student already practiced today
+            // (its DB times_practiced already includes this session).
+            if (d === todayStr && sectionsCompletedToday.has(item.section_id)) return;
             simTimesPracticed[item.section_id] = (simTimesPracticed[item.section_id] || 0) + 1;
             simLastPracticed[item.section_id] = d;
             if (item.isIntro) {
