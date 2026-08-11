@@ -134,6 +134,9 @@ export function CommunityPreview() {
         <span className="font-display text-sm font-semibold text-primary">Community Corner</span>
       </div>
       <div className="space-y-2">
+        <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">
+          Performance opportunities
+        </p>
         <div className="rounded-2xl bg-secondary/60 p-2.5 flex items-center gap-2">
           <span className="grid place-items-center w-8 h-8 rounded-full bg-amber-100 text-base flex-shrink-0">🎻</span>
           <div className="flex-1 min-w-0">
@@ -142,12 +145,20 @@ export function CommunityPreview() {
           </div>
         </div>
         <div className="rounded-2xl bg-secondary/60 p-2.5 flex items-center gap-2">
-          <span className="grid place-items-center w-8 h-8 rounded-full bg-teal-100 text-base flex-shrink-0">🎹</span>
+          <span className="grid place-items-center w-8 h-8 rounded-full bg-teal-100 text-base flex-shrink-0">🏆</span>
           <div className="flex-1 min-w-0">
             <p className="text-[11px] font-semibold truncate">Fall Competition</p>
             <p className="text-[9px] text-muted-foreground">Competition · Oct 15</p>
           </div>
         </div>
+      </div>
+      <div className="rounded-2xl bg-primary/8 p-2.5 flex items-center gap-2">
+        <span className="grid place-items-center w-8 h-8 rounded-full bg-primary/15 text-base flex-shrink-0">⏱️</span>
+        <div className="flex-1">
+          <p className="text-[10px] font-semibold text-primary">Volunteer hours</p>
+          <p className="text-[9px] text-muted-foreground">12.5 hours logged</p>
+        </div>
+        <span className="text-[11px] font-bold text-primary">+ Log</span>
       </div>
     </PhoneFrame>
   );

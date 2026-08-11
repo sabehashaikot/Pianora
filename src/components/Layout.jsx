@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { Home, CalendarDays, Music2, BarChart3, Heart, UserCircle2 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
@@ -14,16 +13,6 @@ export default function Layout() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const firstName = (user?.username || user?.full_name || 'Student').split(' ')[0];
-
-  // Safety gate: any authenticated user who hasn't completed or skipped
-  // onboarding (new registrations, Google sign-ins, existing users) is sent
-  // through the tour once. The flag is set on the User entity by the
-  // Onboarding page, so this stops triggering after completion.
-  useEffect(() => {
-    if (user && !user.onboarding_completed) {
-      navigate('/onboarding', { replace: true });
-    }
-  }, [user, navigate]);
 
   return (
     <div className="min-h-screen bg-background">

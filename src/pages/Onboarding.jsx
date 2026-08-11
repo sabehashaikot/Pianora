@@ -37,7 +37,7 @@ const SLIDES = [
   {
     title: 'Discover the piano community',
     description:
-      'Explore opportunities, resources, fundraisers, and volunteering — ways to get involved beyond your daily practice.',
+      'Find performance opportunities near you, log your volunteer hours, and discover ways to get involved beyond your daily practice.',
     Visual: CommunityPreview,
   },
 ];
