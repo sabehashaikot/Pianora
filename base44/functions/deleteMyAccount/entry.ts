@@ -19,17 +19,23 @@ export default async function(req) {
       base44.asServiceRole.entities.CommunityEvent.deleteMany({ created_by_id: user.id }).catch(() => {}),
     ]);
 
-    // Delete the User entity record. NOTE: This does NOT delete the user's
-    // auth identity (login credentials, OTP state) in the Base44 auth provider.
-    // The SDK has no method to do that — it can only be done via Dashboard →
-    // Users → Delete. Without that step, re-registering with the same email
-    // will fail with "User not found" because the auth identity exists but
-    // has no associated User entity.
-    await base44.asServiceRole.entities.User.delete(user.id);
+    // Reset the User entity (clear profile fields + onboarding flag) WITHOUT
+    // deleting it. The Base44 SDK cannot delete the user's auth identity (login
+    // credentials, OTP state), so deleting the User entity would orphan the auth
+    // identity — the login would still exist but have no User record, causing
+    // "User not found" on any future login or re-registration with that email.
+    // Keeping the User entity linked to the auth identity ensures the user can
+    // always log back in (to a fresh, empty account) or re-register. To fully
+    // remove the login, the user must contact support to delete the auth
+    // identity via Dashboard → Users → Delete.
+    await base44.asServiceRole.entities.User.updateMany(
+      { id: user.id },
+      { $unset: { username: "", grade: "", years_playing: "", skill_level: "", lesson_day: "", avatar_url: "", onboarding_completed: "" } }
+    );
 
     return Response.json({
       ok: true,
-      warning: 'Your data and profile have been removed. However, your login credentials are managed by the auth provider and cannot be deleted programmatically. Please contact support to fully remove your login — otherwise you will not be able to re-register with this email.'
+      warning: 'Your practice data and profile have been cleared. Your login credentials remain — you can log back in with the same email to start fresh, or contact support to permanently remove your login.'
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
