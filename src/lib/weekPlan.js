@@ -468,6 +468,9 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
           const s = unpracticed[0];
           const introItem = makeSectionItem(p, s, recordingTrend(p.id, s.id, recordings) || rec);
           introItem.isIntro = true;
+          // The next new section MUST become a real practice item on the next
+          // practice day — protect it from being dropped by the minutes budget.
+          introItem.required = true;
           pieceDue.push(introItem);
         }
       }
@@ -528,6 +531,14 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     }
     const regularItems = [];
     for (const item of ordered) {
+      // Required items (the next new section introduced on this practice day)
+      // are always scheduled — they must become visible practice tasks, not
+      // just be identified internally, even when the minutes budget is tight.
+      if (item.required && budget > 0) {
+        regularItems.push(item);
+        budgetUsed += item.minutes;
+        continue;
+      }
       const totalScheduled = carryItems.length + regularItems.length;
       if (totalScheduled === 0 && budget > 0) {
         regularItems.push(item);
