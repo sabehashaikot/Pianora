@@ -114,22 +114,23 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Clear the session locally instead of base44.auth.logout(), which redirects
+  // to a server-side logout endpoint that hangs when appBaseUrl is not
+  // configured. Matching the approach used in Register.jsx and Profile.jsx.
   const logout = (shouldRedirect = true) => {
     setUser(null);
     setIsAuthenticated(false);
-    
+    try {
+      localStorage.removeItem('base44_access_token');
+      localStorage.removeItem('token');
+    } catch {}
     if (shouldRedirect) {
-      // Use the SDK's logout method which handles token cleanup and redirect
-      base44.auth.logout(window.location.href);
-    } else {
-      // Just remove the token without redirect
-      base44.auth.logout();
+      window.location.href = '/login';
     }
   };
 
   const navigateToLogin = () => {
-    // Use the SDK's redirectToLogin method
-    base44.auth.redirectToLogin(window.location.href);
+    window.location.href = '/login';
   };
 
   return (

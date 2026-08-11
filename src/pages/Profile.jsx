@@ -23,7 +23,19 @@ export default function Profile() {
     })();
   }, []);
 
-  const handleLogout = () => { base44.auth.logout('/login'); };
+  // Clear the session locally and go to /login directly. base44.auth.logout()
+  // redirects to a server-side logout endpoint that hangs when appBaseUrl is
+  // not configured — leaving the preview stuck on a blank page instead of the
+  // login screen. Mirrors the approach already used in Register.jsx.
+  const clearSessionAndGoToLogin = () => {
+    try {
+      localStorage.removeItem('base44_access_token');
+      localStorage.removeItem('token');
+    } catch {}
+    window.location.href = '/login';
+  };
+
+  const handleLogout = () => { clearSessionAndGoToLogin(); };
 
   const handleDelete = async () => {
     if (!confirm('Delete your account? This removes your profile and practice data. Your login credentials will remain — contact support to fully remove your account.')) return;
@@ -33,7 +45,7 @@ export default function Profile() {
       if (res?.data?.warning) {
         alert(res.data.warning);
       }
-      await base44.auth.logout('/login');
+      clearSessionAndGoToLogin();
     } catch (e) {
       setDeleting(false);
       const msg = e?.data?.error || e?.message || 'Could not delete account. Please try again or contact support.';
