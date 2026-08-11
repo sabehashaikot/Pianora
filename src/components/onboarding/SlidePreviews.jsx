@@ -1,4 +1,4 @@
-import { Flame, Clock, Mic, Play, Heart, CalendarDays } from 'lucide-react';
+import { Flame, Clock, Mic, Play, Heart, CalendarDays, ChevronRight } from 'lucide-react';
 
 // A small "phone frame" wrapper that gives each in-app preview a consistent
 // device-like card so the onboarding visuals read as glimpses of real screens.
@@ -135,30 +135,24 @@ export function CommunityPreview() {
       </div>
       <div className="space-y-2">
         <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">
-          Performance opportunities
+          Guides & resources
         </p>
         <div className="rounded-2xl bg-secondary/60 p-2.5 flex items-center gap-2">
-          <span className="grid place-items-center w-8 h-8 rounded-full bg-amber-100 text-base flex-shrink-0">🎻</span>
+          <span className="grid place-items-center w-8 h-8 rounded-full bg-amber-100 text-base flex-shrink-0">🎭</span>
           <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-semibold truncate">Senior Center Recital</p>
-            <p className="text-[9px] text-muted-foreground">Volunteer · Sat, Aug 23</p>
+            <p className="text-[11px] font-semibold truncate">Find Performance Opportunities</p>
+            <p className="text-[9px] text-muted-foreground">Recitals, competitions & auditions</p>
           </div>
+          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
         </div>
         <div className="rounded-2xl bg-secondary/60 p-2.5 flex items-center gap-2">
-          <span className="grid place-items-center w-8 h-8 rounded-full bg-teal-100 text-base flex-shrink-0">🏆</span>
+          <span className="grid place-items-center w-8 h-8 rounded-full bg-rose-100 text-base flex-shrink-0">🎗️</span>
           <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-semibold truncate">Fall Competition</p>
-            <p className="text-[9px] text-muted-foreground">Competition · Oct 15</p>
+            <p className="text-[11px] font-semibold truncate">Host a Piano Concert Fundraiser</p>
+            <p className="text-[9px] text-muted-foreground">Plan, promote & track your event</p>
           </div>
+          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
         </div>
-      </div>
-      <div className="rounded-2xl bg-primary/8 p-2.5 flex items-center gap-2">
-        <span className="grid place-items-center w-8 h-8 rounded-full bg-primary/15 text-base flex-shrink-0">⏱️</span>
-        <div className="flex-1">
-          <p className="text-[10px] font-semibold text-primary">Volunteer hours</p>
-          <p className="text-[9px] text-muted-foreground">12.5 hours logged</p>
-        </div>
-        <span className="text-[11px] font-bold text-primary">+ Log</span>
       </div>
     </PhoneFrame>
   );
