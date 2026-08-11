@@ -224,6 +224,14 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
   // Paused pieces never appear in the plan.
   const activePieces = (pieces || []).filter((p) => !p.paused);
 
+  // The day each piece was added — a piece is only scheduled from its start
+  // day forward, so we never retroactively generate tasks for days before it
+  // was added. A piece added today is eligible for today's schedule right away.
+  const pieceStartDate = {};
+  activePieces.forEach((p) => {
+    pieceStartDate[p.id] = p.started_date || localDateFromISO(p.created_date);
+  });
+
   // Per-piece section lists, ordered in the natural sequence the user added
   // them (oldest first) so progression walks forward through the piece.
   const pieceSections = {};
@@ -338,6 +346,11 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       const ref = reflectionFocus(p.id, reflections);
       const rec = recordingTrend(p.id, null, recordings);
 
+      // Only schedule a piece from the day it was added forward — no
+      // retroactive tasks for days before it existed.
+      const pieceStart = pieceStartDate[p.id];
+      if (pieceStart && d < pieceStart) return;
+
       if (secs.length === 0) {
         // No sections yet — suggest learning the piece, not a run-through.
         if (carrySeen.has(p.id)) return;
@@ -404,7 +417,8 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       const lastIntroOk = lastIntroSec == null || (simTimesPracticed[lastIntroSec] || 0) >= 1;
       const lastIntroDate = simLastIntroducedDate[p.id];
       const paceOk = lastIntroDate == null || daysBetween(lastIntroDate, d) >= 2;
-      if (lastIntroOk && paceOk && pieceDue.length < cap && !(d === todayStr && practicedThisDay)) {
+      const isNewToday = pieceStart === todayStr;
+      if (lastIntroOk && paceOk && pieceDue.length < cap && (isNewToday || !(d === todayStr && practicedThisDay))) {
         const unpracticed = secs
           .filter((s) => (simTimesPracticed[s.id] || 0) === 0 && !isGraduated(s, 0) && !carrySeen.has(s.id))
           .sort((a, b) => priorityRank(b.priority) - priorityRank(a.priority) || secs.indexOf(a) - secs.indexOf(b));
