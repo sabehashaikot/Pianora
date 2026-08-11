@@ -272,6 +272,22 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     }
   });
 
+  // Pieces the student has already worked on today (completed today's
+  // assigned task or submitted a reflection). Once a piece is worked today,
+  // no new section is added to today's schedule — the next section lands on
+  // the next practice day instead, regardless of how the student performed.
+  const pieceWorkedToday = new Set();
+  (tasks || []).forEach((t) => {
+    if (t.completed && t.piece_id && (t.assigned_date || '').slice(0, 10) === todayStr) {
+      pieceWorkedToday.add(t.piece_id);
+    }
+  });
+  (reflections || []).forEach((r) => {
+    if ((r.practice_date || '').slice(0, 10) === todayStr && (r.session_minutes || 0) > 0 && r.piece_id) {
+      pieceWorkedToday.add(r.piece_id);
+    }
+  });
+
   // Manual tasks (scales, arpeggios, warm-ups, etc.) — recurring custom
   // tasks that exist outside the repertoire. Each tracks its own priority
   // that adapts based on reflections, independent of sections. We find the
@@ -409,16 +425,25 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
         }
       });
 
-      // Introduce a new (unpracticed) section — paced so we don't introduce
-      // one every day, and only after the previously introduced section has
-      // been practiced at least once. Pick the highest-priority unpracticed
-      // section. Don't introduce into a session the student already finished.
+      // Introduce a new (unpracticed) section — only once the previously
+      // introduced section has been practiced at least once, and only when
+      // coverage allows (we don't pile up too many active sections at once,
+      // which spaces introductions for pieces with many sections). The next
+      // section is NEVER added to today's schedule once the piece has already
+      // been worked today — it lands on the next practice day instead,
+      // regardless of the reflection. Pick the highest-priority unpracticed
+      // section so the app moves toward whatever needs attention most, not
+      // strict numerical order.
       const lastIntroSec = simLastIntroducedSection[p.id];
       const lastIntroOk = lastIntroSec == null || (simTimesPracticed[lastIntroSec] || 0) >= 1;
-      const lastIntroDate = simLastIntroducedDate[p.id];
-      const paceOk = lastIntroDate == null || daysBetween(lastIntroDate, d) >= 2;
-      const isNewToday = pieceStart === todayStr;
-      if (lastIntroOk && paceOk && pieceDue.length < cap && (isNewToday || !(d === todayStr && practicedThisDay))) {
+      const activeIntroduced = secs.filter((s) => {
+        const t = simTimesPracticed[s.id] || 0;
+        return t > 0 && !isGraduated(s, t);
+      }).length;
+      const coverageLimit = Math.min(4, Math.max(2, Math.ceil(secs.length / 3)));
+      const coverageOk = activeIntroduced < coverageLimit;
+      const workedToday = d === todayStr && pieceWorkedToday.has(p.id);
+      if (lastIntroOk && coverageOk && pieceDue.length < cap && !workedToday) {
         const unpracticed = secs
           .filter((s) => (simTimesPracticed[s.id] || 0) === 0 && !isGraduated(s, 0) && !carrySeen.has(s.id))
           .sort((a, b) => priorityRank(b.priority) - priorityRank(a.priority) || secs.indexOf(a) - secs.indexOf(b));
