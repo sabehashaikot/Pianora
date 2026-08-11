@@ -17,6 +17,7 @@ export default function Home() {
   const [reflections, setReflections] = useState([]);
   const [recordings, setRecordings] = useState([]);
   const [user, setUser] = useState(null);
+  const [setupDismissed, setSetupDismissed] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -43,11 +44,31 @@ export default function Home() {
   }
 
   const isEmpty = pieces.length === 0;
+  const showSetup = isEmpty && !setupDismissed;
 
   return (
     <div className="space-y-6 pt-2 animate-in">
       <section>
-        {isEmpty ? (
+        {showSetup ? (
+          <div className="card p-6 bg-gradient-to-br from-primary/8 to-transparent">
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-2xl">🎹</span>
+              <h1 className="font-display text-2xl font-semibold">Let's Set Up Your Practice</h1>
+            </div>
+            <p className="text-sm text-muted-foreground mb-4">
+              Add your first piece to get started. Pianora will use your piece, goals, and practice preferences to create your personalized practice plan.
+            </p>
+            <Link to="/planner?action=addPiece" className="btn-primary w-full">
+              <Plus className="w-4 h-4" /> Add Your First Piece
+            </Link>
+            <button
+              onClick={() => setSetupDismissed(true)}
+              className="w-full mt-2 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground transition"
+            >
+              Skip for now
+            </button>
+          </div>
+        ) : isEmpty ? (
           <div className="card p-6 text-center bg-gradient-to-br from-primary/8 to-transparent">
             <span className="text-3xl">🎹</span>
             <h1 className="font-display text-xl font-semibold mt-2">No pieces yet</h1>

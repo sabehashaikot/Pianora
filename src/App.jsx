@@ -15,7 +15,6 @@ import Progress from '@/pages/Progress';
 import Community from '@/pages/Community';
 import Profile from '@/pages/Profile';
 import Onboarding from '@/pages/Onboarding';
-import SetupPractice from '@/pages/SetupPractice';
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
@@ -48,7 +47,6 @@ function App() {
                 <Route path="/profile" element={<Profile />} />
               </Route>
               <Route path="/onboarding" element={<Onboarding />} />
-              <Route path="/setup-practice" element={<SetupPractice />} />
             </Route>
 
             <Route path="*" element={<PageNotFound />} />
