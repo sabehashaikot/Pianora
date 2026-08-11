@@ -287,18 +287,24 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
                   let needsMore = !!sec.needs_more_practice;
                   let reviewInterval = sec.review_interval || 0;
                   let nextReviewDate = sec.next_review_date || null;
+                  // Today's reflection directly sets the section's priority for
+                  // its required next-day review — Needs Work → High, Comfortable
+                  // → Medium, Easy → Low — so tomorrow's review always reflects
+                  // today's feedback. The interval/next_review_date control the
+                  // spacing AFTER that next-day review.
                   if (data.difficulty === 'needs_work') {
-                    priority = stepUp(priority);
+                    priority = 'high';
                     needsMore = true;
                     reviewInterval = 1;
                     nextReviewDate = addDays(todayDateStr(), 1);
                   } else if (data.difficulty === 'easy') {
-                    priority = stepDown(priority);
+                    priority = 'low';
                     needsMore = false;
                     reviewInterval = reviewInterval <= 1 ? 2 : Math.min(reviewInterval * 2, 21);
                     nextReviewDate = addDays(todayDateStr(), reviewInterval);
                   } else {
-                    // comfortable → moderate interval, no priority change
+                    // comfortable → medium priority, moderate spacing
+                    priority = 'medium';
                     reviewInterval = Math.min(Math.max(reviewInterval || 2, 2), 3);
                     nextReviewDate = addDays(todayDateStr(), reviewInterval);
                   }
