@@ -1,4 +1,5 @@
 import { Flame, Clock, Mic, Play, Heart, CalendarDays, ChevronRight } from 'lucide-react';
+import Logo from '@/components/Logo';
 
 // A small "phone frame" wrapper that gives each in-app preview a consistent
 // device-like card so the onboarding visuals read as glimpses of real screens.
@@ -27,11 +28,7 @@ function MiniStat({ icon: Icon, value, tone }) {
 }
 
 export function WelcomeVisual() {
-  return (
-    <div className="grid place-items-center w-28 h-28 rounded-full bg-gradient-to-br from-primary to-[hsl(320,40%,45%)] shadow-xl shadow-primary/30">
-      <span className="text-5xl">🎹</span>
-    </div>
-  );
+  return <Logo size="lg" />;
 }
 
 export function PlannerPreview() {

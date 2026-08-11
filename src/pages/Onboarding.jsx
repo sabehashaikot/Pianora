@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { X, ChevronLeft, ArrowRight, Check, Loader2 } from 'lucide-react';
+import Logo from '@/components/Logo';
 import {
   WelcomeVisual,
   PlannerPreview,
@@ -65,7 +66,7 @@ export default function Onboarding() {
     <div className="min-h-screen bg-background flex flex-col max-w-md mx-auto">
       {/* Top bar */}
       <div className="flex items-center justify-between px-5 py-4">
-        <span className="font-display text-lg font-semibold text-primary">Pianora</span>
+        <Logo size="sm" />
         <button
           onClick={complete}
           disabled={finishing}

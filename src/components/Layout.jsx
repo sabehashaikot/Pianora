@@ -1,6 +1,7 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { Home, CalendarDays, Music2, BarChart3, Heart, UserCircle2 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
+import Logo from '@/components/Logo';
 
 const sideNavItems = [
   { to: '/', label: 'Home', icon: Home, end: true },
@@ -19,11 +20,8 @@ export default function Layout() {
       <div className="mx-auto max-w-md min-h-screen flex flex-col relative">
         <header className="sticky top-0 z-30 backdrop-blur-xl bg-background/80 border-b border-border/50">
           <div className="flex items-center justify-between px-5 py-3.5">
-            <button onClick={() => navigate('/')} className="flex items-center gap-2.5">
-              <span className="grid place-items-center w-9 h-9 rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/30">
-                <Music2 className="w-5 h-5" />
-              </span>
-              <span className="font-display text-xl font-semibold tracking-tight">Pianora</span>
+            <button onClick={() => navigate('/')} className="flex items-center">
+              <Logo size="sm" />
             </button>
             <button
               onClick={() => navigate('/profile')}
