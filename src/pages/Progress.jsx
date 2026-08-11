@@ -6,30 +6,25 @@ import {
   calculateStreak, formatMinutes,
 } from '@/lib/practiceUtils';
 
-const STATUS_COMPLETION = { new: 0, learning: 25, improving: 50, confident: 75, mastered: 100 };
-
 export default function Progress() {
   const [loading, setLoading] = useState(true);
   const [recordings, setRecordings] = useState([]);
   const [reflections, setReflections] = useState([]);
   const [pieces, setPieces] = useState([]);
   const [tasks, setTasks] = useState([]);
-  const [sections, setSections] = useState([]);
 
   useEffect(() => {
     (async () => {
-      const [recs, refs, p, t, secs] = await Promise.all([
+      const [recs, refs, p, t] = await Promise.all([
         base44.entities.Recording.list('-recorded_date', 200),
         base44.entities.Reflection.list('-practice_date', 200),
         base44.entities.Piece.list(),
         base44.entities.PracticeTask.list('-assigned_date', 200),
-        base44.entities.Section.list('-created_date', 200),
       ]);
       setRecordings(recs || []);
       setReflections(refs || []);
       setPieces(p || []);
       setTasks(t || []);
-      setSections(secs || []);
       setLoading(false);
     })();
   }, []);
@@ -42,14 +37,6 @@ export default function Progress() {
   const totalMinutes = reflections.reduce((s, r) => s + (r.session_minutes || 0), 0);
   const sessionsCompleted = new Set(reflections.filter((r) => (r.session_minutes || 0) > 0).map((r) => r.practice_date)).size;
   const weekData = buildWeekData(reflections);
-  const pieceCompletion = pieces.map((p) => {
-    const pieceSections = sections.filter((s) => s.piece_id === p.id);
-    const completion = pieceSections.length === 0 ? 0 : Math.round(
-      pieceSections.reduce((sum, s) => sum + (STATUS_COMPLETION[s.status] || 0), 0) / pieceSections.length
-    );
-    return { title: p.title, completion };
-  });
-
   // most practiced pieces
   const pieceCounts = {};
   recordings.forEach((r) => { pieceCounts[r.piece_title] = (pieceCounts[r.piece_title] || 0) + 1; });
@@ -74,30 +61,6 @@ export default function Progress() {
         <StatBig icon={Flame} value={streak} label="day streak" tone="violet" />
         <StatBig icon={Music2} value={pieces.length} label="pieces" tone="muted" />
       </div>
-
-      {/* Piece completion */}
-      {pieces.length > 0 && (
-        <section className="card p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <Music2 className="w-4 h-4 text-primary" />
-            <h2 className="font-semibold text-sm">Piece completion</h2>
-          </div>
-          <div style={{ height: Math.max(120, pieces.length * 44) }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={pieceCompletion} layout="vertical" margin={{ top: 0, right: 16, left: 0, bottom: 0 }}>
-                <XAxis type="number" domain={[0, 100]} hide />
-                <YAxis type="category" dataKey="title" tickLine={false} axisLine={false} width={110} tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} />
-                <Tooltip
-                  cursor={{ fill: 'hsl(var(--muted))' }}
-                  contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 4px 20px -8px rgba(0,0,0,0.2)', fontSize: 12 }}
-                  formatter={(v) => [`${v}%`, 'Complete']}
-                />
-                <Bar dataKey="completion" radius={[0, 6, 6, 0]} fill="hsl(var(--primary))" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
-      )}
 
       {/* Weekly chart */}
       <section className="card p-5">
