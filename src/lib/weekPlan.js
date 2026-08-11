@@ -12,6 +12,37 @@ function pieceWeight(p) {
   return base + (p.priority === 'high' ? 1 : 0);
 }
 
+// Priority ranking used to pick which unpracticed section to introduce next
+// (higher = needs attention sooner), and as a tiebreaker among due sections.
+function priorityRank(priority) {
+  if (priority === 'high') return 3;
+  if (priority === 'low') return 1;
+  return 2;
+}
+
+// Target days between practices for an active (non-graduated) section, based
+// on its reflection-driven priority. High = frequent attention, Medium =
+// regular but spaced, Low = maintenance-level frequency. Graduated sections
+// leave this schedule entirely and move to spaced review (next_review_date).
+function sectionIntervalDays(priority) {
+  if (priority === 'high') return 1;
+  if (priority === 'low') return 3;
+  return 2;
+}
+
+// A section "graduates" to spaced review once it's been reflected down to Low
+// priority and practiced at least twice — i.e. the student is comfortable.
+function isGraduated(s, timesPracticed) {
+  return s.priority === 'low' && (timesPracticed || 0) >= 2;
+}
+
+// Calendar days between two 'YYYY-MM-DD' strings (b - a).
+function daysBetween(a, b) {
+  const [ay, am, ad] = a.split('-').map(Number);
+  const [by, bm, bd] = b.split('-').map(Number);
+  return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86400000);
+}
+
 // --- Progress-aware weighting (recordings + reflections) --------------------
 
 function recordingTrend(pieceId, sectionId, recordings) {
@@ -216,6 +247,23 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     simReviewInterval[s.id] = s.review_interval || 0;
   });
 
+  // Last day each section was practiced — initialized from completed tasks so
+  // the priority-frequency scheduling knows when a section was last touched.
+  // simLastIntroducedSection/Date pace the introduction of new sections so we
+  // don't introduce one every single day.
+  const simLastPracticed = {};
+  const simLastIntroducedSection = {};
+  const simLastIntroducedDate = {};
+  (sections || []).forEach((s) => { simLastPracticed[s.id] = null; });
+  (tasks || []).forEach((t) => {
+    if (t.section_id && t.completed) {
+      const dt = (t.completed_date || t.assigned_date || '').slice(0, 10);
+      if (dt && (!simLastPracticed[t.section_id] || dt > simLastPracticed[t.section_id])) {
+        simLastPracticed[t.section_id] = dt;
+      }
+    }
+  });
+
   // Manual tasks (scales, arpeggios, warm-ups, etc.) — recurring custom
   // tasks that exist outside the repertoire. Each tracks its own priority
   // that adapts based on reflections, independent of sections. We find the
@@ -307,58 +355,76 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
         return;
       }
 
-      // Find the focus section: the first section that hasn't "graduated".
-      // A section graduates when its priority is Low AND it's been practiced
-      // at least 2 times — meaning the student reflected "Easy" enough to
-      // move on. Uses the SIMULATED times_practiced so future days show the
-      // planned progression (Section B appears after Section A is practiced).
-      let focusIdx = secs.findIndex((s) => !(s.priority === 'low' && (simTimesPracticed[s.id] || 0) >= 2));
-      if (focusIdx === -1) {
-        // All sections graduated — add due spaced-review items, then a run-through.
-        secs.forEach((s) => {
+      // --- Adaptive section distribution -----------------------------------
+      // Instead of a single focus section + one new section per day, every
+      // section is a candidate and is distributed across practice days by
+      // its reflection-driven priority:
+      //   High   → due every practice day (frequent attention)
+      //   Medium → due every ~2 days (regular but spaced)
+      //   Low    → due every ~3 days while learning; graduated sections move
+      //            to spaced review (next_review_date).
+      // New (unpracticed) sections are introduced one at a time, paced so we
+      // don't introduce one every day, and chosen by priority — not strict
+      // numerical order — so the app moves toward whatever needs attention
+      // most. A per-piece daily cap keeps one piece from dominating the
+      // session. Reflections still drive each section's priority (updated in
+      // PracticeMode), so struggling sections become High (more frequent) and
+      // comfortable ones drop to Low (less frequent) automatically.
+      const cap = Math.min(3, secs.length);
+      const pieceDue = [];
+
+      // Graduated sections: spaced review when due.
+      secs.forEach((s) => {
+        if (carrySeen.has(s.id)) return;
+        const times = simTimesPracticed[s.id] || 0;
+        if (isGraduated(s, times)) {
           const rd = simNextReview[s.id];
-          if (rd && rd <= d && !carrySeen.has(s.id)) {
-            candidates.push(makeReviewItem(p, s));
-          }
-        });
-        if (!carrySeen.has(p.id)) candidates.push(makeRunThrough(p, rec, ref));
-        return;
-      }
-
-      const focusSec = secs[focusIdx];
-      const nextSec = secs[focusIdx + 1];
-
-      // Spaced review: graduated sections before the focus whose next review
-      // date is due today. Easy sections review less often (interval grows),
-      // Needs Work sections review daily (interval = 1).
-      secs.slice(0, focusIdx).forEach((s) => {
-        const rd = simNextReview[s.id];
-        if (rd && rd <= d && !carrySeen.has(s.id)) {
-          candidates.push(makeReviewItem(p, s));
+          if (rd && rd <= d) pieceDue.push(makeReviewItem(p, s));
         }
       });
 
-      // Include the focus section with its stored priority (which the
-      // reflection updates after each practice session).
-      if (!carrySeen.has(focusSec.id)) {
-        const sRec = recordingTrend(p.id, focusSec.id, recordings) || rec;
-        candidates.push(makeSectionItem(p, focusSec, sRec));
+      // Active (non-graduated) sections: due by priority frequency, measured
+      // from the last day the section was actually practiced.
+      secs.forEach((s) => {
+        if (carrySeen.has(s.id)) return;
+        const times = simTimesPracticed[s.id] || 0;
+        if (isGraduated(s, times)) return;
+        const last = simLastPracticed[s.id];
+        if (last == null) return; // unpracticed — introduced below
+        if (daysBetween(last, d) >= sectionIntervalDays(s.priority || 'medium')) {
+          pieceDue.push(makeSectionItem(p, s, recordingTrend(p.id, s.id, recordings) || rec));
+        }
+      });
+
+      // Introduce a new (unpracticed) section — paced so we don't introduce
+      // one every day, and only after the previously introduced section has
+      // been practiced at least once. Pick the highest-priority unpracticed
+      // section. Don't introduce into a session the student already finished.
+      const lastIntroSec = simLastIntroducedSection[p.id];
+      const lastIntroOk = lastIntroSec == null || (simTimesPracticed[lastIntroSec] || 0) >= 1;
+      const lastIntroDate = simLastIntroducedDate[p.id];
+      const paceOk = lastIntroDate == null || daysBetween(lastIntroDate, d) >= 2;
+      if (lastIntroOk && paceOk && pieceDue.length < cap && !(d === todayStr && practicedThisDay)) {
+        const unpracticed = secs
+          .filter((s) => (simTimesPracticed[s.id] || 0) === 0 && !isGraduated(s, 0) && !carrySeen.has(s.id))
+          .sort((a, b) => priorityRank(b.priority) - priorityRank(a.priority) || secs.indexOf(a) - secs.indexOf(b));
+        if (unpracticed.length > 0) {
+          const s = unpracticed[0];
+          const introItem = makeSectionItem(p, s, recordingTrend(p.id, s.id, recordings) || rec);
+          introItem.isIntro = true;
+          pieceDue.push(introItem);
+        }
       }
 
-      // Introduce the next section as Low priority — only after the focus
-      // section has been practiced at least once (simulated), so the very
-      // first session contains only the focus section, and Section B appears
-      // starting from the NEXT practice session. Crucially, if the student
-      // has already practiced TODAY, the next section must NOT be added to
-      // today's plan — the current session is finished. It appears on the
-      // next practice day instead.
-      if (
-        nextSec &&
-        (simTimesPracticed[focusSec.id] || 0) > 0 &&
-        !carrySeen.has(nextSec.id) &&
-        !(d === todayStr && practicedThisDay)
-      ) {
-        candidates.push(makeIntroItem(p, nextSec, focusSec.priority));
+      // Cap sections per piece per day so one piece doesn't overload the
+      // session, then add to the global candidate pool (sorted by weight).
+      pieceDue.sort((a, b) => b.weight - a.weight);
+      pieceDue.slice(0, cap).forEach((item) => candidates.push(item));
+
+      // All sections graduated → add a run-through alongside any due reviews.
+      const allGraduated = secs.every((s) => isGraduated(s, simTimesPracticed[s.id] || 0));
+      if (allGraduated && !carrySeen.has(p.id)) {
+        candidates.push(makeRunThrough(p, rec, ref));
       }
     });
 
@@ -456,6 +522,13 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
         items.forEach((item) => {
           if (item.section_id && !item.carryOver) {
             simTimesPracticed[item.section_id] = (simTimesPracticed[item.section_id] || 0) + 1;
+            simLastPracticed[item.section_id] = d;
+            if (item.isIntro) {
+              // Record the introduction so future days pace new sections and
+              // wait until this one has been practiced before introducing another.
+              simLastIntroducedSection[item.piece_id] = item.section_id;
+              simLastIntroducedDate[item.piece_id] = d;
+            }
             if (item.isReview) {
               // Spaced review practiced → grow interval (assume Easy), schedule next.
               const cur = simReviewInterval[item.section_id] || 1;
@@ -463,7 +536,7 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
               simReviewInterval[item.section_id] = next;
               simNextReview[item.section_id] = addDays(d, next);
             } else {
-              // Focus section graduates in simulation → seed its review schedule.
+              // Section graduates in simulation → seed its spaced-review schedule.
               const sd = (sections || []).find((s) => s.id === item.section_id);
               if (sd && sd.priority === 'low' && (simTimesPracticed[item.section_id] || 0) >= 2 && !simNextReview[item.section_id]) {
                 simReviewInterval[item.section_id] = 2;
