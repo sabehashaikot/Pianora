@@ -9,8 +9,8 @@
       "type": "string",
       "enum": [
         "recital",
-        "audition",
         "competition",
+        "audition",
         "milestone",
         "exam",
         "performance"
@@ -23,6 +23,14 @@
     },
     "piece_id": {
       "type": "string"
+    },
+    "piece_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Pieces being prepared for this event (supports multiple)"
     },
     "status": {
       "type": "string",

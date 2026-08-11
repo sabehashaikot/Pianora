@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Modal, Label, Input } from './FormPrimitives';
+import PiecePicker from './PiecePicker';
 
 const PIECE_GOAL_MAP = {
   Competition: 'competition',
@@ -19,15 +20,21 @@ const TYPE_TO_PIECE_GOAL = {
   milestone: 'Personal Learning',
 };
 
-export default function EditEventModal({ event, onClose, onSaved }) {
+export default function EditEventModal({ event, pieces, onClose, onSaved }) {
   const isPiece = event.sourceType === 'piece';
   const initialType = isPiece ? PIECE_GOAL_MAP[event.type] || 'milestone' : event.type || 'recital';
+  const initialPieceIds = isPiece
+    ? [event.sourceId]
+    : (Array.isArray(event.piece_ids) && event.piece_ids.length
+        ? event.piece_ids
+        : (event.piece_id ? [event.piece_id] : []));
 
   const [form, setForm] = useState({
     title: event.title || '',
     type: initialType,
     date: event.date || '',
   });
+  const [pieceIds, setPieceIds] = useState(initialPieceIds.length ? initialPieceIds : ['']);
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
@@ -39,10 +46,13 @@ export default function EditEventModal({ event, onClose, onSaved }) {
         performance_date: form.date,
       });
     } else {
+      const ids = pieceIds.filter((id) => id);
       await base44.entities.Goal.update(event.sourceId, {
         title: form.title.trim(),
         type: form.type,
         target_date: form.date,
+        piece_id: ids[0] || null,
+        piece_ids: ids,
       });
     }
     setSaving(false);
@@ -57,7 +67,7 @@ export default function EditEventModal({ event, onClose, onSaved }) {
           Linked to “{event.title}”. Edit the piece to change its name.
         </div>
       ) : (
-        <Input label="Title" value={form.title} onChange={(v) => setForm({ ...form, title: v })} placeholder="Fall Piano Competition" />
+        <Input label="Title" value={form.title} onChange={(v) => setForm({ ...form, title: v })} placeholder="Spring Recital" />
       )}
       <div>
         <Label>Type</Label>
@@ -74,6 +84,9 @@ export default function EditEventModal({ event, onClose, onSaved }) {
         <Label>Date</Label>
         <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
       </div>
+      {!isPiece && (
+        <PiecePicker pieces={pieces} pieceIds={pieceIds} setPieceIds={setPieceIds} />
+      )}
       <button onClick={save} disabled={saving} className="btn-primary w-full">
         {saving ? 'Saving…' : 'Save changes'}
       </button>

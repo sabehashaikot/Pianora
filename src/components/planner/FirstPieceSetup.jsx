@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Plus, X, Music2, Loader2 } from 'lucide-react';
 import { todayDateStr } from '@/lib/practiceUtils';
+import { createEventForPiece } from '@/lib/pieceEvent';
 
 const GOAL_OPTIONS = ['Personal Learning', 'Competition', 'Recital', 'Piano Exam', 'Performance'];
 
@@ -15,6 +16,7 @@ export default function FirstPieceSetup({ onClose, onSaved }) {
     difficulty: 3,
     goal: 'Personal Learning',
     performance_date: '',
+    event_name: '',
     teacher_notes: '',
   });
   const [sections, setSections] = useState([{ ...EMPTY_SECTION }, { ...EMPTY_SECTION }]);
@@ -49,7 +51,7 @@ export default function FirstPieceSetup({ onClose, onSaved }) {
         status: 'learning',
         priority: 'medium',
         goal: piece.goal,
-        performance_date: piece.goal !== 'Personal Learning' ? (piece.performance_date || null) : null,
+        performance_date: null,
         teacher_notes: piece.teacher_notes?.trim() || null,
         started_date: todayDateStr(),
       });
@@ -65,6 +67,7 @@ export default function FirstPieceSetup({ onClose, onSaved }) {
           times_practiced: 0,
         });
       }
+      await createEventForPiece(created, { name: piece.event_name, date: piece.performance_date });
       onSaved();
     } catch (err) {
       setError(err.message || 'Could not save your piece');
@@ -141,14 +144,26 @@ export default function FirstPieceSetup({ onClose, onSaved }) {
                 </div>
               </div>
               {piece.goal !== 'Personal Learning' && (
-                <div>
-                  <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Performance Date</label>
-                  <input
-                    type="date"
-                    value={piece.performance_date}
-                    onChange={(e) => updatePiece('performance_date', e.target.value)}
-                    className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                  />
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Event date</label>
+                    <input
+                      type="date"
+                      value={piece.performance_date}
+                      onChange={(e) => updatePiece('performance_date', e.target.value)}
+                      className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Event name</label>
+                    <input
+                      type="text"
+                      value={piece.event_name}
+                      onChange={(e) => updatePiece('event_name', e.target.value)}
+                      placeholder="Spring Recital"
+                      className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    />
+                  </div>
                 </div>
               )}
               <div>

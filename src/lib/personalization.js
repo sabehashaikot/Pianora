@@ -5,6 +5,8 @@
  * recommendations across the planner, dashboard, and reminders.
  */
 
+import { linkedPieceIds } from './pieceEvent';
+
 // --- Goal profiles -----------------------------------------------------------
 
 export const GOAL_PROFILES = {
@@ -181,15 +183,25 @@ export const EVENT_META = {
 // countdown or nearest-event is needed so the whole app stays in sync.
 export function getUpcomingEvents(pieces, goals) {
   const nowStr = new Date().toISOString().slice(0, 10);
+  const linked = linkedPieceIds(goals);
   const events = [];
   for (const p of pieces || []) {
-    if (p.goal && p.goal !== 'Personal Learning' && p.performance_date) {
-      events.push({ title: p.title, date: p.performance_date, type: p.goal, sourceId: p.id, sourceType: 'piece' });
+    // Skip pieces already linked to a named Goal event so we never show a
+    // duplicate — the Goal event is the single source of truth for the date.
+    if (p.goal && p.goal !== 'Personal Learning' && p.performance_date && !linked.has(p.id)) {
+      events.push({ title: p.title, date: p.performance_date, type: p.goal, sourceId: p.id, sourceType: 'piece', piece_ids: [] });
     }
   }
   for (const g of goals || []) {
     if (g.status !== 'completed' && g.target_date) {
-      events.push({ title: g.title, date: g.target_date, type: g.type, sourceId: g.id, sourceType: 'goal' });
+      events.push({
+        title: g.title,
+        date: g.target_date,
+        type: g.type,
+        sourceId: g.id,
+        sourceType: 'goal',
+        piece_ids: Array.isArray(g.piece_ids) && g.piece_ids.length ? g.piece_ids : (g.piece_id ? [g.piece_id] : []),
+      });
     }
   }
   // Dedupe by title + date so a piece and a matching Goal record (e.g. from

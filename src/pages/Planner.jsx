@@ -14,6 +14,8 @@ import EditPieceModal from '@/components/planner/EditPieceModal';
 import EditSectionModal from '@/components/planner/EditSectionModal';
 import EditTaskModal from '@/components/planner/EditTaskModal';
 import EditEventModal from '@/components/planner/EditEventModal';
+import PiecePicker from '@/components/planner/PiecePicker';
+import { createEventForPiece, eventPieces } from '@/lib/pieceEvent';
 import { Modal, Label, Input, Textarea } from '@/components/planner/FormPrimitives';
 import { buildWeekPlan } from '@/lib/weekPlan';
 import { seedInitialWeekPlan } from '@/lib/seedInitialPlan';
@@ -438,7 +440,7 @@ export default function Planner() {
             const meta = EVENT_META[e.type] || { emoji: '🎯', label: e.type || 'Event' };
             const dl = daysUntil(e.date);
             return (
-              <div key={i} className="card p-4 flex items-center gap-3">
+              <div key={i} className="card p-4 flex items-start gap-3">
                 <span className="grid place-items-center w-11 h-11 rounded-full bg-amber-100 text-amber-700 text-lg">
                   {meta.emoji}
                 </span>
@@ -447,6 +449,9 @@ export default function Planner() {
                   <p className="text-xs text-muted-foreground truncate">
                     {meta.label} · {formatDate(e.date, { month: 'short', day: 'numeric', year: 'numeric' })}
                   </p>
+                  {eventPieces(e, pieces).length > 0 && (
+                    <p className="text-[11px] text-muted-foreground truncate mt-0.5">Pieces: {eventPieces(e, pieces).map((p) => p.title).join(', ')}</p>
+                  )}
                 </div>
                 {dl != null && dl >= 0 && (
                   <span className="pill bg-amber-50 text-amber-700 border border-amber-100">
@@ -478,7 +483,7 @@ export default function Planner() {
       {addingSectionFor && (
         <AddSectionModal piece={addingSectionFor} onClose={() => setAddingSectionFor(null)} onSaved={() => { setAddingSectionFor(null); load(); }} />
       )}
-      {showAddEvent && <AddEventModal onClose={() => setShowAddEvent(false)} onSaved={() => { setShowAddEvent(false); load(); }} />}
+      {showAddEvent && <AddEventModal pieces={pieces} onClose={() => setShowAddEvent(false)} onSaved={() => { setShowAddEvent(false); load(); }} />}
       {addingTaskFor && (
         <AddTaskModal date={addingTaskFor} pieces={pieces} onClose={() => setAddingTaskFor(null)} onSaved={() => { setAddingTaskFor(null); load(); }} />
       )}
@@ -492,7 +497,7 @@ export default function Planner() {
         <EditTaskModal task={editingTask} pieces={pieces} onClose={() => setEditingTask(null)} onSaved={() => { setEditingTask(null); load(); }} />
       )}
       {editingEvent && (
-        <EditEventModal event={editingEvent} onClose={() => setEditingEvent(null)} onSaved={() => { setEditingEvent(null); load(); }} />
+        <EditEventModal event={editingEvent} pieces={pieces} onClose={() => setEditingEvent(null)} onSaved={() => { setEditingEvent(null); load(); }} />
       )}
       {generating && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-background/90 backdrop-blur-sm">
@@ -579,13 +584,15 @@ function eventTypeLabel(t) {
 }
 
 function AddPieceModal({ isFirstPiece, onClose, onSaved }) {
-  const [form, setForm] = useState({ title: '', composer: '', key_signature: '', difficulty: 2, status: 'learning', goal: 'Personal Learning', performance_date: '', teacher_notes: '' });
+  const [form, setForm] = useState({ title: '', composer: '', key_signature: '', difficulty: 2, status: 'learning', goal: 'Personal Learning', performance_date: '', event_name: '', teacher_notes: '' });
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
     if (!form.title.trim()) return;
     setSaving(true);
-    await base44.entities.Piece.create({ ...form, difficulty: Number(form.difficulty), started_date: todayDateStr() });
+    const { event_name, performance_date, ...pieceData } = form;
+    const created = await base44.entities.Piece.create({ ...pieceData, difficulty: Number(form.difficulty), started_date: todayDateStr(), performance_date: null });
+    await createEventForPiece(created, { name: event_name, date: performance_date });
     setSaving(false);
     onSaved(isFirstPiece);
   };
@@ -614,7 +621,7 @@ function AddPieceModal({ isFirstPiece, onClose, onSaved }) {
       </div>
       <div>
         <Label>Goal</Label>
-        <select value={form.goal} onChange={(e) => setForm({ ...form, goal: e.target.value, performance_date: e.target.value === 'Personal Learning' ? '' : form.performance_date })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
+        <select value={form.goal} onChange={(e) => setForm({ ...form, goal: e.target.value, performance_date: e.target.value === 'Personal Learning' ? '' : form.performance_date, event_name: e.target.value === 'Personal Learning' ? '' : form.event_name })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
           <option value="Personal Learning">Personal Learning</option>
           <option value="Competition">Competition</option>
           <option value="Recital">Recital</option>
@@ -623,9 +630,12 @@ function AddPieceModal({ isFirstPiece, onClose, onSaved }) {
         </select>
       </div>
       {form.goal !== 'Personal Learning' && (
-        <div>
-          <Label>Performance Date (Optional)</Label>
-          <input type="date" value={form.performance_date} onChange={(e) => setForm({ ...form, performance_date: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+        <div className="space-y-3">
+          <div>
+            <Label>Event date</Label>
+            <input type="date" value={form.performance_date} onChange={(e) => setForm({ ...form, performance_date: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+          </div>
+          <Input label="Event name" value={form.event_name} onChange={(v) => setForm({ ...form, event_name: v })} placeholder="Spring Recital" />
         </div>
       )}
       <Textarea label="Teacher notes" value={form.teacher_notes} onChange={(v) => setForm({ ...form, teacher_notes: v })} placeholder="Focus on dynamics in the recap…" />
@@ -683,21 +693,30 @@ function AddSectionModal({ piece, onClose, onSaved }) {
   );
 }
 
-function AddEventModal({ onClose, onSaved }) {
+function AddEventModal({ pieces, onClose, onSaved }) {
   const [form, setForm] = useState({ title: '', type: 'recital', target_date: '' });
+  const [pieceIds, setPieceIds] = useState(['']);
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
     if (!form.title.trim()) return;
     setSaving(true);
-    await base44.entities.Goal.create({ ...form, status: 'active' });
+    const ids = pieceIds.filter((id) => id);
+    await base44.entities.Goal.create({
+      title: form.title.trim(),
+      type: form.type,
+      target_date: form.target_date,
+      piece_id: ids[0] || null,
+      piece_ids: ids,
+      status: 'active',
+    });
     setSaving(false);
     onSaved();
   };
 
   return (
     <Modal title="Add event" onClose={onClose}>
-      <Input label="Title" value={form.title} onChange={(v) => setForm({ ...form, title: v })} placeholder="Fall Piano Competition" />
+      <Input label="Title" value={form.title} onChange={(v) => setForm({ ...form, title: v })} placeholder="Spring Recital" />
       <div>
         <Label>Type</Label>
         <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
@@ -710,6 +729,7 @@ function AddEventModal({ onClose, onSaved }) {
         </select>
       </div>
       <Input label="Date" value={form.target_date} onChange={(v) => setForm({ ...form, target_date: v })} placeholder="2026-10-15" />
+      <PiecePicker pieces={pieces} pieceIds={pieceIds} setPieceIds={setPieceIds} />
       <button onClick={save} disabled={saving} className="btn-primary w-full">
         <Plus className="w-4 h-4" /> {saving ? 'Saving…' : 'Add event'}
       </button>
