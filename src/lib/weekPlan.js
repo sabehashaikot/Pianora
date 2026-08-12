@@ -328,6 +328,17 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     const isPracticeDay = !practiceSet || practiceSet.has(wdName);
     const budget = adjustedBudget(baseBudget, isPracticeDay, isLesson, personalization);
 
+    // A lesson day is a non-practice day: no repertoire, carry-over, or
+    // manual practice tasks are generated for it. The day stays visible on the
+    // calendar (isLesson: true) so the user still sees their lesson, but the
+    // adaptive scheduler skips it entirely and distributes tasks across the
+    // remaining practice days. This is recomputed on every load, so changing
+    // the lesson day later immediately re-routes tasks to the other days.
+    if (isLesson) {
+      map[d] = { items: [], isLesson: true, carryOverCount: 0, warning: null };
+      return;
+    }
+
     // --- Carry-over: incomplete tasks from previous days this week ---------
     // These are injected as high-priority items so the student finishes them
     // before new material. We deduplicate by piece+section so a piece with
