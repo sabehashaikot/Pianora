@@ -30,6 +30,24 @@ function sectionIntervalDays(priority) {
   return 2;
 }
 
+// Event-aware section review interval. For pieces linked to an upcoming
+// performance, the interval compresses as the event approaches so every section
+// gets reviewed enough times before the deadline:
+//   - performance_ready (≤3 days): every practice day for all priorities
+//   - polishing (≤14 days): every day for high/medium, every 2 days for low
+//   - learning (>14 days) or no event: normal priority-based spacing
+// This makes the planner work backward from the event date — distributing
+// reviews across the available practice days instead of using fixed spacing that
+// might leave sections under-reviewed before a performance.
+function effectiveInterval(priority, evPhase) {
+  const base = sectionIntervalDays(priority);
+  if (!evPhase || evPhase === 'learning') return base;
+  if (evPhase === 'performance_ready') return 1;
+  if (priority === 'high') return 1;
+  if (priority === 'medium') return 1;
+  return 2;
+}
+
 // A section "graduates" to spaced review once it's been reflected down to Low
 // priority and practiced at least twice — i.e. the student is comfortable.
 function isGraduated(s, timesPracticed) {
@@ -407,6 +425,19 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       const pieceStart = pieceStartDate[p.id];
       if (pieceStart && d < pieceStart) return;
 
+      // Event phase for this piece on this day — drives event-aware
+      // scheduling. As the event approaches, the planner compresses review
+      // intervals, adds run-throughs, and suppresses new intros so the
+      // student is performance-ready by the deadline. Computed per-day (not
+      // from today) so the phase correctly advances as the simulation walks
+      // forward through the week toward the event date.
+      const pieceEv = pieceEventPhases[p.id];
+      const eventDate = pieceEv?.eventDate;
+      const daysToEvent = eventDate ? daysBetween(d, eventDate) : null;
+      const evPhase = daysToEvent != null && daysToEvent >= 0
+        ? (daysToEvent <= 3 ? 'performance_ready' : daysToEvent <= 14 ? 'polishing' : 'learning')
+        : null;
+
       if (secs.length === 0) {
         // No sections yet — suggest learning the piece, not a run-through.
         if (carrySeen.has(p.id)) return;
@@ -465,7 +496,7 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
         const last = simLastPracticed[s.id];
         if (last == null) return; // unpracticed — introduced below
         const needsNextDayReview = times === 1 && d > last;
-        if (needsNextDayReview || daysBetween(last, d) >= sectionIntervalDays(s.priority || 'medium')) {
+        if (needsNextDayReview || daysBetween(last, d) >= effectiveInterval(s.priority || 'medium', evPhase)) {
           pieceDue.push(makeSectionItem(p, s, recordingTrend(p.id, s.id, recordings) || rec));
         }
       });
@@ -485,13 +516,18 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
         const t = simTimesPracticed[s.id] || 0;
         return t > 0 && !isGraduated(s, t);
       }).length;
-      const coverageLimit = Math.min(4, Math.max(2, Math.ceil(secs.length / 3)));
+      // For event-linked pieces in the polishing/performance phase, allow more
+      // sections to be active simultaneously so they're all introduced and
+      // reviewed before the deadline — don't wait until the last few days.
+      const coverageLimit = evPhase && evPhase !== 'learning'
+        ? Math.min(secs.length, 4)
+        : Math.min(4, Math.max(2, Math.ceil(secs.length / 3)));
       const coverageOk = activeIntroduced < coverageLimit;
       const workedToday = d === todayStr && pieceWorkedToday.has(p.id);
       // Don't introduce new sections for a piece in performance-ready mode (its
       // event is within 3 days) — the focus should be on polishing and
       // run-throughs, not learning unfamiliar material.
-      const perfReady = pieceEventPhases[p.id]?.phase === 'performance_ready';
+      const perfReady = evPhase === 'performance_ready';
       if (lastIntroOk && coverageOk && pieceDue.length < cap && !workedToday && !perfReady) {
         const unpracticed = secs
           .filter((s) => (simTimesPracticed[s.id] || 0) === 0 && !isGraduated(s, 0) && !carrySeen.has(s.id))
@@ -507,13 +543,35 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
         }
       }
 
+      // For event-linked pieces in the polishing/performance phase, add a full-piece
+      // run-through alongside section practice so the student practices performing
+      // the entire piece as the deadline approaches. The run-through's weight
+      // increases as the event gets closer, so in the final days it takes
+      // priority over individual section work — shifting focus from learning to
+      // performance consistency and polishing. This is the core "work backward from
+      // the event" behavior: the run-through appears more frequently and with higher
+      // weight as daysToEvent shrinks, ensuring the student is performance-ready.
+      const allGraduated = secs.every((s) => isGraduated(s, simTimesPracticed[s.id] || 0));
+      if (evPhase && evPhase !== 'learning' && secs.length > 0 && !allGraduated && !carrySeen.has(p.id)) {
+        const rt = makeRunThrough(p, rec, ref);
+        if (evPhase === 'performance_ready') {
+          rt.weight *= 1.5;
+          rt.priority = 'high';
+          rt.required = true;
+          rt.focus = `Performance run-through — play the full piece as you will on ${eventDate}.`;
+        } else {
+          rt.weight *= 1.2;
+          rt.focus = `Run-through · ${p.title} — prepare for your performance in ${daysToEvent} day${daysToEvent === 1 ? '' : 's'}.`;
+        }
+        pieceDue.push(rt);
+      }
+
       // Cap sections per piece per day so one piece doesn't overload the
       // session, then add to the global candidate pool (sorted by weight).
       pieceDue.sort((a, b) => b.weight - a.weight);
       pieceDue.slice(0, cap).forEach((item) => candidates.push(item));
 
       // All sections graduated → add a run-through alongside any due reviews.
-      const allGraduated = secs.every((s) => isGraduated(s, simTimesPracticed[s.id] || 0));
       if (allGraduated && !carrySeen.has(p.id)) {
         candidates.push(makeRunThrough(p, rec, ref));
       }
