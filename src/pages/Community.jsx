@@ -209,16 +209,17 @@ export default function Community() {
 }
 
 function exportLogs(logs) {
-  const header = 'Date,Organization,Hours,Pieces Performed,Description\n';
+  const title = 'Pianora Volunteer Log';
+  const header = 'Date,Organization,Hours,Pieces Performed,Description';
   const rows = logs.map((l) =>
     `"${l.performance_date || ''}","${(l.organization || '').replace(/"/g, '""')}","${l.hours || 0}","${(l.pieces_performed || '').replace(/"/g, '""')}","${(l.description || '').replace(/"/g, '""')}"`
   ).join('\n');
-  const csv = header + rows;
+  const csv = `${title}\n\n${header}\n${rows}`;
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'pianora-volunteer-log.csv';
+  a.download = 'Pianora Volunteer Log.csv';
   a.click();
   URL.revokeObjectURL(url);
 }
