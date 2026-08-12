@@ -28,7 +28,7 @@ function MiniStat({ icon: Icon, value, tone }) {
 }
 
 export function WelcomeVisual() {
-  return <Logo size="lg" />;
+  return <Logo size="xl" />;
 }
 
 export function PlannerPreview() {

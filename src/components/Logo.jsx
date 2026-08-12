@@ -1,15 +1,21 @@
 import { Image } from '@/components/ui/image';
 
 // The official Pianora logo (piano icon + wordmark on a dark purple field).
-// Rendered with fittingType="fit" so the full design is always shown without
-// cropping, and a square box so it reads as a clean badge at any size.
+// Rendered with fittingType="fit" + the native aspect ratio so the full design
+// is always shown without stretching, cropping, or letterboxing.
 export const LOGO_URL =
   'https://media.base44.com/images/public/6a67da2b5917d03bdc3b5fa8/b6449fad3_image.png';
 
-const SIZES = {
-  sm: 'h-9 w-9 rounded-lg',
-  md: 'h-16 w-16 rounded-xl',
-  lg: 'h-24 w-24 rounded-2xl',
+// Native pixel dimensions — lock the aspect ratio so width always follows height.
+const LOGO_W = 450;
+const LOGO_H = 419;
+
+// Height-based sizes — width is derived from the logo's native aspect ratio.
+const HEIGHTS = {
+  sm: 'h-9',    // 36px  — header / top bar
+  md: 'h-16',   // 64px  — auth cards
+  lg: 'h-24',   // 96px
+  xl: 'h-36',   // 144px — welcome / onboarding hero
 };
 
 export default function Logo({ size = 'md', className = '' }) {
@@ -18,7 +24,9 @@ export default function Logo({ size = 'md', className = '' }) {
       src={LOGO_URL}
       alt="Pianora"
       fittingType="fit"
-      className={`${SIZES[size] || SIZES.md} ${className}`}
+      originWidth={LOGO_W}
+      originHeight={LOGO_H}
+      className={`${HEIGHTS[size] || HEIGHTS.md} w-auto rounded-xl ${className}`}
     />
   );
 }

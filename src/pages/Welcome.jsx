@@ -11,7 +11,7 @@ export default function Welcome() {
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-5 py-10">
       <p className="text-sm font-medium mb-8 text-muted-foreground">1. Welcome</p>
       <div className="w-full max-w-sm bg-card border border-border rounded-[28px] p-8 flex flex-col items-center text-center shadow-[0_2px_20px_-8px_rgba(91,62,140,0.18)]">
-        <Logo size="lg" className="mb-6" />
+        <Logo size="xl" className="mb-6" />
         <h1 className="font-display text-2xl font-semibold text-foreground mb-8">Welcome to Pianora</h1>
         <div className="w-full space-y-3">
           <button
