@@ -218,7 +218,7 @@ function exportLogs(logs) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'cadence-volunteer-log.csv';
+  a.download = 'pianora-volunteer-log.csv';
   a.click();
   URL.revokeObjectURL(url);
 }
