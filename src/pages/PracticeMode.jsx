@@ -61,6 +61,22 @@ export default function PracticeMode() {
     );
   }
 
+  if (plan?.isEvent) {
+    return (
+      <div className="space-y-5 pt-2 animate-in">
+        <div>
+          <h1 className="font-display text-2xl font-semibold">Practice Mode</h1>
+        </div>
+        <div className="card p-7 text-center bg-gradient-to-br from-primary/10 to-transparent">
+          <span className="text-5xl">{plan.eventMessage.emoji}</span>
+          <h2 className="font-display text-xl font-semibold mt-3">{plan.eventMessage.title}</h2>
+          <p className="text-sm text-muted-foreground mt-2 max-w-sm mx-auto leading-snug">{plan.eventMessage.message}</p>
+          <p className="text-xs text-muted-foreground mt-4">No practice tasks today — focus on your performance. 🎵</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5 pt-2 animate-in">
       <div>

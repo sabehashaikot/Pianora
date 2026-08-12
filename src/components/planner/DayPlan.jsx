@@ -36,19 +36,25 @@ export default function DayPlan({ date, items = [], onToggle, onAdd, onEdit, onD
 
 function ItemRow({ item, onToggle, onEdit, onDelete }) {
   const isLesson = item.type === 'lesson';
+  const isEvent = item.type === 'event';
   const isSugg = item.type === 'suggested';
-  const canManage = !!item.persistedId && !isLesson;
+  const canManage = !!item.persistedId && !isLesson && !isEvent;
 
   return (
     <div className={`flex items-start gap-3 rounded-2xl border p-3 transition ${
-      item.completed ? 'border-primary/30 bg-primary/5' : 'border-border/60'
+      isEvent ? 'border-accent/30 bg-gradient-to-br from-accent/10 to-transparent'
+      : item.completed ? 'border-primary/30 bg-primary/5' : 'border-border/60'
     }`}>
       <button
         disabled={!item.toggleable}
         onClick={() => onToggle?.(item)}
         className={`flex items-start gap-3 flex-1 min-w-0 text-left ${item.toggleable ? 'active:scale-[0.98]' : 'cursor-default'}`}
       >
-        {isLesson ? (
+        {isEvent ? (
+          <span className="grid place-items-center w-6 h-6 rounded-full bg-accent/15 text-base flex-shrink-0 mt-0.5">
+            {item.emoji || '🎵'}
+          </span>
+        ) : isLesson ? (
           <span className="grid place-items-center w-6 h-6 rounded-full bg-primary/15 text-primary flex-shrink-0 mt-0.5">
             <GraduationCap className="w-3.5 h-3.5" />
           </span>
@@ -58,15 +64,15 @@ function ItemRow({ item, onToggle, onEdit, onDelete }) {
           </span>
         )}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <p className={`text-sm font-semibold truncate ${item.completed ? 'line-through text-muted-foreground' : ''}`}>{item.title}</p>
-            {isLesson && <span className="pill bg-primary/15 text-primary">Lesson</span>}
-            {isSugg && !item.completed && (
-              <span className="pill bg-accent/15 text-accent inline-flex items-center gap-0.5"><Sparkles className="w-2.5 h-2.5" /> Suggested</span>
-            )}
-          </div>
-          {item.piece_title && <p className="text-xs text-muted-foreground truncate">{item.piece_title}</p>}
-          {item.focus && <p className="text-xs text-muted-foreground/80 mt-0.5 leading-snug">{item.focus}</p>}
+        <div className="flex items-center gap-2 flex-wrap">
+          <p className={`${isEvent ? 'text-base font-display font-semibold' : 'text-sm font-semibold'} truncate ${item.completed ? 'line-through text-muted-foreground' : ''}`}>{item.title}</p>
+          {isLesson && <span className="pill bg-primary/15 text-primary">Lesson</span>}
+          {isSugg && !item.completed && (
+            <span className="pill bg-accent/15 text-accent inline-flex items-center gap-0.5"><Sparkles className="w-2.5 h-2.5" /> Suggested</span>
+          )}
+        </div>
+        {item.piece_title && <p className="text-xs text-muted-foreground truncate">{item.piece_title}</p>}
+        {item.focus && <p className={`${isEvent ? 'text-sm text-foreground/80' : 'text-xs text-muted-foreground/80'} mt-0.5 leading-snug`}>{item.focus}</p>}
         </div>
       </button>
       <div className="flex flex-col items-end gap-1 flex-shrink-0">
@@ -74,9 +80,11 @@ function ItemRow({ item, onToggle, onEdit, onDelete }) {
           <span className={`pill border ${priorityStyle[item.priority]}`}>{item.priority}</span>
         )}
         <div className="flex items-center gap-1">
-          <span className="flex items-center gap-0.5 text-[11px] text-muted-foreground">
-            <Clock className="w-3 h-3" /> {item.minutes || 0}m
-          </span>
+          {!isEvent && (
+            <span className="flex items-center gap-0.5 text-[11px] text-muted-foreground">
+              <Clock className="w-3 h-3" /> {item.minutes || 0}m
+            </span>
+          )}
           {canManage && (
             <>
               <button onClick={() => onEdit?.(item)} className="p-1 text-muted-foreground hover:text-primary" aria-label="Edit task">

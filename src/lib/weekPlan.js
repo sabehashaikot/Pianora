@@ -213,6 +213,13 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
   const baseBudget = MINUTES_MAP[dailyMinutes] || 30;
   const todayStr = todayDateStr();
 
+  // Upcoming events (recitals, competitions, exams, performances) and the
+  // per-piece event phase map, used to detect event days and prioritize
+  // pieces toward readiness as their event approaches. Sourced from the
+  // personalization object so the whole app stays in sync.
+  const events = personalization?.events || [];
+  const pieceEventPhases = personalization?.pieceEventPhases || {};
+
   // The account creation date — the user didn't have a Cadence account or
   // assigned practice plan before this. Any day in the current week that
   // falls before it stays completely empty (no items, no lesson, no warning),
@@ -327,6 +334,16 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     const isLesson = !!(lessonDay && lessonDay === wdName);
     const isPracticeDay = !practiceSet || practiceSet.has(wdName);
     const budget = adjustedBudget(baseBudget, isPracticeDay, isLesson, personalization);
+
+    // Event day: a recital, competition, exam, or performance. No practice
+    // tasks are generated — the student performs. The day stays visible on the
+    // calendar with an event marker, and the adaptive scheduler skips it so
+    // tasks distribute across the remaining practice days instead.
+    const dayEvent = events.find((ev) => ev.date === d);
+    if (dayEvent) {
+      map[d] = { items: [], isLesson: false, isEvent: true, event: dayEvent, carryOverCount: 0, warning: null };
+      return;
+    }
 
     // A lesson day is a non-practice day: no repertoire, carry-over, or
     // manual practice tasks are generated for it. The day stays visible on the
@@ -471,7 +488,11 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
       const coverageLimit = Math.min(4, Math.max(2, Math.ceil(secs.length / 3)));
       const coverageOk = activeIntroduced < coverageLimit;
       const workedToday = d === todayStr && pieceWorkedToday.has(p.id);
-      if (lastIntroOk && coverageOk && pieceDue.length < cap && !workedToday) {
+      // Don't introduce new sections for a piece in performance-ready mode (its
+      // event is within 3 days) — the focus should be on polishing and
+      // run-throughs, not learning unfamiliar material.
+      const perfReady = pieceEventPhases[p.id]?.phase === 'performance_ready';
+      if (lastIntroOk && coverageOk && pieceDue.length < cap && !workedToday && !perfReady) {
         const unpracticed = secs
           .filter((s) => (simTimesPracticed[s.id] || 0) === 0 && !isGraduated(s, 0) && !carrySeen.has(s.id))
           .sort((a, b) => priorityRank(b.priority) - priorityRank(a.priority) || secs.indexOf(a) - secs.indexOf(b));
@@ -576,7 +597,8 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
         const [ly, lm, ldd] = mostRecent.split('-').map(Number);
         const mostRecentDow = DOW_FULL[new Date(Date.UTC(ly, lm - 1, ldd)).getUTCDay()];
         const wasLessonDay = lessonDay === mostRecentDow;
-        if (wasLessonDay) {
+        const wasEventDay = events.some((ev) => ev.date === mostRecent);
+        if (wasLessonDay || wasEventDay) {
           warning = null;
         } else {
           const practiced = (reflections || []).some(

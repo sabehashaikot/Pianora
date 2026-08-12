@@ -11,7 +11,7 @@
 import { base44 } from '@/api/base44Client';
 import { todayDateStr, addDays } from './practiceUtils';
 import { buildWeekPlan } from './weekPlan';
-import { getPersonalization } from './personalization';
+import { getPersonalization, getEventDayMessage } from './personalization';
 import { mergeWithCachedProfile } from './profileCache';
 
 export async function loadPracticeData() {
@@ -59,6 +59,24 @@ export function buildTodayPlan(data) {
 
   const sel = weekPlan[today] || { items: [], isLesson: false };
   const persistedToday = (tasks || []).filter((t) => (t.assigned_date || '').slice(0, 10) === today);
+
+  // Event day: no practice tasks — show an event-specific message instead.
+  if (sel.isEvent) {
+    const evMsg = getEventDayMessage(sel.event);
+    return {
+      items: [],
+      remaining: [],
+      done: [],
+      totalMin: 0,
+      personalization,
+      carryOverCount: 0,
+      warning: null,
+      hasPieces: pieces.length > 0,
+      hasPlan: pieces.length > 0,
+      isEvent: true,
+      eventMessage: evMsg,
+    };
+  }
 
   const items = [];
   const covered = new Set();
