@@ -119,6 +119,7 @@ Only when you can clearly hear piano playing, set "audio_detected" to true and g
 
       const rec = {
         piece_id: pieceId || null,
+        task_id: selectedTask?.persistedId || null,
         piece_title: piece ? piece.title : (selectedTask?.title || ''),
         section_id: sectionId || null,
         section_name: section?.name || null,

@@ -5,6 +5,10 @@
     "piece_id": {
       "type": "string"
     },
+    "task_id": {
+      "type": "string",
+      "description": "The practice task this recording was made for (when opened from a task)"
+    },
     "piece_title": {
       "type": "string"
     },
