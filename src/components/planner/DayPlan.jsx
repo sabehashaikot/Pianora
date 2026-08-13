@@ -5,6 +5,7 @@ export default function DayPlan({ date, items = [], onToggle, onAdd, onEdit, onD
   const total = items.length;
   const done = items.filter((i) => i.completed).length;
   const minutes = items.reduce((s, i) => s + (i.minutes || 0), 0);
+  const isEventDay = items.some((i) => i.type === 'event');
 
   return (
     <section className="card p-4 space-y-3 animate-in">
@@ -12,10 +13,10 @@ export default function DayPlan({ date, items = [], onToggle, onAdd, onEdit, onD
         <div>
           <h3 className="font-display text-lg font-semibold">{relativeDay(date)}</h3>
           <p className="text-xs text-muted-foreground">
-            {total ? `${total} planned · ${formatMinutes(minutes)} · ${done} done` : 'No practice planned yet'}
+            {isEventDay ? 'Performance day' : total ? `${total} planned · ${formatMinutes(minutes)} · ${done} done` : 'No practice planned yet'}
           </p>
         </div>
-        <button onClick={onAdd} className="btn-ghost px-3 py-2 text-xs">+ Task</button>
+        {!isEventDay && <button onClick={onAdd} className="btn-ghost px-3 py-2 text-xs">+ Task</button>}
       </div>
 
       {total === 0 ? (
@@ -26,11 +27,22 @@ export default function DayPlan({ date, items = [], onToggle, onAdd, onEdit, onD
       ) : (
         <div className="space-y-2">
           {items.map((item) => (
-            <ItemRow key={item.key} item={item} onToggle={onToggle} onEdit={onEdit} onDelete={onDelete} />
+            item.type === 'event' ? <EventRow key={item.key} item={item} /> : <ItemRow key={item.key} item={item} onToggle={onToggle} onEdit={onEdit} onDelete={onDelete} />
           ))}
         </div>
       )}
     </section>
+  );
+}
+
+function EventRow({ item }) {
+  const isCompetition = item.eventType === 'competition';
+  return (
+    <div className="rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/8 to-transparent p-5 text-center">
+      <div className="text-4xl mb-2">{isCompetition ? '🏆' : '🎹'}</div>
+      <p className="font-display text-lg font-semibold text-primary">{item.title}</p>
+      <p className="text-sm text-foreground/80 mt-2 leading-relaxed">{item.message}</p>
+    </div>
   );
 }
 

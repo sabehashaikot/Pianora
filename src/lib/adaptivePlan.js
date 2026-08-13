@@ -11,7 +11,7 @@
 import { base44 } from '@/api/base44Client';
 import { todayDateStr, addDays } from './practiceUtils';
 import { buildWeekPlan } from './weekPlan';
-import { getPersonalization } from './personalization';
+import { getPersonalization, getEventDayMap } from './personalization';
 import { mergeWithCachedProfile } from './profileCache';
 
 export async function loadPracticeData() {
@@ -43,6 +43,7 @@ export function buildTodayPlan(data) {
   const weekStart = addDays(today, -new Date(Date.UTC(y, m - 1, d)).getUTCDay());
 
   const personalization = getPersonalization(profile, goals, pieces);
+  const eventDates = getEventDayMap(pieces, goals);
   const weekPlan = buildWeekPlan(
     weekStart,
     pieces,
@@ -55,9 +56,28 @@ export function buildTodayPlan(data) {
     personalization,
     recordings,
     profile?.created_date || null,
+    eventDates,
   );
 
   const sel = weekPlan[today] || { items: [], isLesson: false };
+
+  // Event day (recital/competition) — no practice tasks, just the event.
+  if (sel.isEvent) {
+    return {
+      items: [],
+      remaining: [],
+      done: [],
+      totalMin: 0,
+      personalization,
+      carryOverCount: 0,
+      warning: null,
+      hasPieces: pieces.length > 0,
+      hasPlan: pieces.length > 0,
+      isEventDay: true,
+      eventType: sel.eventType,
+    };
+  }
+
   const persistedToday = (tasks || []).filter((t) => (t.assigned_date || '').slice(0, 10) === today);
 
   const items = [];

@@ -19,7 +19,7 @@ import { createEventForPiece, eventPieces } from '@/lib/pieceEvent';
 import { Modal, Label, Input, Textarea } from '@/components/planner/FormPrimitives';
 import { buildWeekPlan } from '@/lib/weekPlan';
 import { seedInitialWeekPlan } from '@/lib/seedInitialPlan';
-import { getPersonalization, getUpcomingEvents, EVENT_META, daysUntil } from '@/lib/personalization';
+import { getPersonalization, getUpcomingEvents, EVENT_META, daysUntil, getEventDayMap } from '@/lib/personalization';
 
 const PIECE_TINTS = ['bg-violet-100 text-violet-700', 'bg-orange-100 text-orange-700', 'bg-teal-100 text-teal-700'];
 
@@ -94,7 +94,8 @@ export default function Planner() {
 
   // Smart week plan: seeds every day from lesson notes + lesson day, adapts to practice.
   // Days before the account was created stay empty (no generated plan).
-  const weekPlan = buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization, recordings, userProfile?.created_date || null);
+  const eventDates = getEventDayMap(pieces, goals);
+  const weekPlan = buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization, recordings, userProfile?.created_date || null, eventDates);
 
   const dayInfo = {};
   for (let i = 0; i < 14; i++) {
@@ -103,9 +104,10 @@ export default function Planner() {
     const persisted = tasks.filter((t) => (t.assigned_date || '').slice(0, 10) === d);
     const persistedDone = persisted.filter((t) => t.completed).length;
     const practiced = reflections.some((r) => (r.practice_date || '').slice(0, 10) === d && (r.session_minutes || 0) > 0);
-    const planCount = p.items.length + (p.isLesson ? 1 : 0);
+    const planCount = p.items.length + (p.isLesson ? 1 : 0) + (p.isEvent ? 1 : 0);
     // Past days read as completed (plan shown crossed off); today/future count only real completions.
-    const completed = d < today ? Math.max(persistedDone, planCount) : persistedDone;
+    // Event days always read as completed so the calendar never shows them as incomplete.
+    const completed = p.isEvent ? planCount : (d < today ? Math.max(persistedDone, planCount) : persistedDone);
     dayInfo[d] = { total: Math.max(persisted.length, planCount), completed, practiced };
   }
 
@@ -117,47 +119,62 @@ export default function Planner() {
   const covered = new Set();
 
   const dayItems = [];
-  if (selPlan.isLesson) {
+  if (selPlan.isEvent) {
+    const isCompetition = selPlan.eventType === 'competition';
     dayItems.push({
-      key: 'lesson',
-      type: 'lesson',
-      title: 'Piano lesson',
-      focus: 'Review new material with your teacher and note any feedback to apply this week.',
-      minutes: 30,
+      key: 'event',
+      type: 'event',
+      eventType: selPlan.eventType,
+      title: isCompetition ? 'Today is your competition!' : 'Today is your recital!',
+      message: isCompetition
+        ? 'Good luck! Trust your preparation, stay focused, and do your best. Remember to enjoy the music and be proud of your work! 🎹'
+        : "Good luck! You've worked hard to prepare for this moment. Trust your preparation, stay confident, and enjoy your performance! You've got this! 💜",
       completed: isPast,
       toggleable: false,
     });
+  } else {
+    if (selPlan.isLesson) {
+      dayItems.push({
+        key: 'lesson',
+        type: 'lesson',
+        title: 'Piano lesson',
+        focus: 'Review new material with your teacher and note any feedback to apply this week.',
+        minutes: 30,
+        completed: isPast,
+        toggleable: false,
+      });
+    }
+    persistedForDay.forEach((t) => {
+      dayItems.push({
+        key: 'task:' + t.id,
+        persistedId: t.id,
+        type: 'task',
+        title: t.title,
+        piece_title: t.piece_title,
+        focus: t.focus,
+        minutes: t.estimated_minutes,
+        priority: t.priority,
+        completed: !!t.completed,
+        toggleable: !isPast,
+      });
+      covered.add(t.section_id || t.piece_id || t.title);
+    });
+    selPlan.items.forEach((it) => {
+      if (covered.has(it.key)) return;
+      dayItems.push({
+        key: 'sugg:' + it.key,
+        sugg: it,
+        type: 'suggested',
+        title: it.title,
+        piece_title: it.piece_title,
+        focus: it.focus,
+        minutes: it.minutes,
+        priority: it.priority || 'medium',
+        completed: isPast,
+        toggleable: !isPast,
+      });
+    });
   }
-  persistedForDay.forEach((t) => {
-    dayItems.push({
-      key: 'task:' + t.id,
-      persistedId: t.id,
-      type: 'task',
-      title: t.title,
-      piece_title: t.piece_title,
-      focus: t.focus,
-      minutes: t.estimated_minutes,
-      priority: t.priority,
-      completed: !!t.completed,
-      toggleable: !isPast,
-    });
-    covered.add(t.section_id || t.piece_id || t.title);
-  });
-  selPlan.items.forEach((it) => {
-    if (covered.has(it.key)) return;
-    dayItems.push({
-      key: 'sugg:' + it.key,
-      sugg: it,
-      type: 'suggested',
-      title: it.title,
-      piece_title: it.piece_title,
-      focus: it.focus,
-      minutes: it.minutes,
-      priority: it.priority || 'medium',
-      completed: isPast,
-      toggleable: !isPast,
-    });
-  });
 
   const toggleTask = async (item) => {
     if (!item.toggleable) return;

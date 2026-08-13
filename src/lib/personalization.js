@@ -178,6 +178,30 @@ export const EVENT_META = {
   performance: { emoji: '🎤', label: 'Performance' },
 };
 
+// Returns a map of { [isoDate]: 'recital' | 'competition' } for all recital and
+// competition event dates (from pieces and goals). Used to mark those days as
+// non-practice event days in the planner — no tasks are generated, and an
+// encouraging message is shown instead.
+export function getEventDayMap(pieces, goals) {
+  const map = {};
+  const add = (date, type) => {
+    if (!date) return;
+    const t = (type || '').toLowerCase();
+    if (t === 'recital' || t === 'competition') {
+      map[date] = t;
+    }
+  };
+  for (const p of pieces || []) {
+    if (p.goal && p.goal !== 'Personal Learning' && p.performance_date) {
+      add(p.performance_date, p.goal);
+    }
+  }
+  for (const g of goals || []) {
+    if (g.target_date) add(g.target_date, g.type);
+  }
+  return map;
+}
+
 // Builds a sorted list of upcoming events from pieces (which store their own
 // goal + performance_date) and standalone Goal records. Used everywhere a
 // countdown or nearest-event is needed so the whole app stays in sync.

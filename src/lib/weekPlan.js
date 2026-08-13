@@ -204,7 +204,7 @@ const MINUTES_MAP = {
  * section is actually practiced. The plan is recomputed on every page load
  * so any change reshapes it instantly.
  */
-export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization, recordings, accountCreatedDate) {
+export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization, recordings, accountCreatedDate, eventDates) {
   // Cover 14 days (current + next week) so the next practice day is always
   // in the plan, even when it falls in the following week (e.g., student
   // practices Mon/Wed/Fri and today is Friday — next practice is next Monday).
@@ -336,6 +336,17 @@ export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, l
     // the lesson day later immediately re-routes tasks to the other days.
     if (isLesson) {
       map[d] = { items: [], isLesson: true, carryOverCount: 0, warning: null };
+      return;
+    }
+
+    // A recital/competition event day is a non-practice day: no repertoire,
+    // carry-over, or manual tasks are generated. The day stays visible on the
+    // calendar (isEvent: true) so the UI can show an encouraging message
+    // instead of practice tasks. This is recomputed on every load, so changing
+    // the event date immediately re-routes tasks to the other days.
+    const evType = eventDates?.[d];
+    if (evType) {
+      map[d] = { items: [], isEvent: true, eventType: evType, carryOverCount: 0, warning: null };
       return;
     }
 

@@ -7,6 +7,7 @@ import {
 } from '@/lib/practiceUtils';
 import { getPersonalization, getUpcomingEvents, EVENT_META, daysUntil } from '@/lib/personalization';
 import { loadPracticeData, buildTodayPlan } from '@/lib/adaptivePlan';
+import EventDayCard from '@/components/EventDayCard';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -153,12 +154,16 @@ export default function Home() {
       {!isEmpty && (
         <section>
           <div className="flex items-center justify-between mb-3">
-            <h2 className="font-display text-xl font-semibold">Today's Practice</h2>
-            <Link to="/practice" className="text-xs font-semibold text-primary flex items-center gap-0.5">
-              Start <ArrowRight className="w-3 h-3" />
-            </Link>
+            <h2 className="font-display text-xl font-semibold">{todayPlan?.isEventDay ? "Today's Performance" : "Today's Practice"}</h2>
+            {!todayPlan?.isEventDay && (
+              <Link to="/practice" className="text-xs font-semibold text-primary flex items-center gap-0.5">
+                Start <ArrowRight className="w-3 h-3" />
+              </Link>
+            )}
           </div>
-          {todayTasks.length === 0 ? (
+          {todayPlan?.isEventDay ? (
+            <EventDayCard eventType={todayPlan.eventType} />
+          ) : todayTasks.length === 0 ? (
             <div className="card p-6 text-center">
               <Music2 className="w-8 h-8 mx-auto text-muted-foreground/40" />
               <p className="text-sm text-muted-foreground mt-2">
