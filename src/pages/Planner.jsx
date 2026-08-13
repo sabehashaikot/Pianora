@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import {
   Plus, Music2, ChevronDown, ChevronRight, Trash2, Lightbulb, Sparkles, Target, Loader2, Pencil,
@@ -36,15 +37,8 @@ export default function Planner() {
   const [lessonDay, setLessonDay] = useState(null);
   const [practiceDays, setPracticeDays] = useState([]);
   const [dailyMinutes, setDailyMinutes] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
   const [expanded, setExpanded] = useState(null);
-  const [showAddPiece, setShowAddPiece] = useState(false);
-  const [addingSectionFor, setAddingSectionFor] = useState(null);
-  const [showAddEvent, setShowAddEvent] = useState(false);
-  const [addingTaskFor, setAddingTaskFor] = useState(null);
-  const [editingPiece, setEditingPiece] = useState(null);
-  const [editingSection, setEditingSection] = useState(null);
-  const [editingTask, setEditingTask] = useState(null);
-  const [editingEvent, setEditingEvent] = useState(null);
   const [generating, setGenerating] = useState(false);
 
   const today = todayDateStr();
@@ -88,7 +82,7 @@ export default function Planner() {
     load();
     const params = new URLSearchParams(window.location.search);
     if (params.get('action') === 'addPiece') {
-      setShowAddPiece(true);
+      setSearchParams({ modal: 'addPiece' });
     }
   }, []);
 
@@ -185,34 +179,53 @@ export default function Planner() {
     if (!item.toggleable) return;
     if (item.persistedId) {
       const t = tasks.find((x) => x.id === item.persistedId);
-      await base44.entities.PracticeTask.update(item.persistedId, {
-        completed: !t.completed,
-        completed_date: !t.completed ? selectedDay : null,
-      });
+      const newCompleted = !t.completed;
+      // Optimistic update for instant checkbox feedback
+      setTasks((prev) => prev.map((x) =>
+        x.id === item.persistedId ? { ...x, completed: newCompleted, completed_date: newCompleted ? selectedDay : null } : x
+      ));
+      try {
+        await base44.entities.PracticeTask.update(item.persistedId, {
+          completed: newCompleted,
+          completed_date: newCompleted ? selectedDay : null,
+        });
+      } catch {}
+      load();
     } else if (item.sugg?.carryOverTaskId) {
       // Carry-over: mark the ORIGINAL incomplete task complete so it stops
       // carrying forward, instead of creating a duplicate for today.
-      await base44.entities.PracticeTask.update(item.sugg.carryOverTaskId, {
-        completed: !item.completed,
-        completed_date: !item.completed ? selectedDay : null,
-      });
+      const it = item.sugg;
+      const tempId = 'temp-' + Date.now();
+      setTasks((prev) => [...prev, {
+        id: tempId, title: it.title, piece_id: it.piece_id || null, piece_title: it.piece_title || null,
+        section_id: it.section_id || null, assigned_date: selectedDay, estimated_minutes: it.minutes || 10,
+        priority: 'medium', type: it.piece_id ? 'piece' : 'technique', completed: true, completed_date: selectedDay,
+      }]);
+      try {
+        await base44.entities.PracticeTask.update(item.sugg.carryOverTaskId, {
+          completed: true,
+          completed_date: selectedDay,
+        });
+      } catch {}
+      load();
     } else if (item.sugg) {
       const it = item.sugg;
-      await base44.entities.PracticeTask.create({
-        title: it.title,
-        piece_id: it.piece_id || null,
-        piece_title: it.piece_title || null,
-        section_id: it.section_id || null,
-        focus: it.focus || '',
-        assigned_date: selectedDay,
-        estimated_minutes: it.minutes || 10,
-        priority: 'medium',
-        type: it.piece_id ? 'piece' : 'technique',
-        completed: true,
-        completed_date: selectedDay,
-      });
+      const tempId = 'temp-' + Date.now();
+      setTasks((prev) => [...prev, {
+        id: tempId, title: it.title, piece_id: it.piece_id || null, piece_title: it.piece_title || null,
+        section_id: it.section_id || null, assigned_date: selectedDay, estimated_minutes: it.minutes || 10,
+        priority: 'medium', type: it.piece_id ? 'piece' : 'technique', completed: true, completed_date: selectedDay,
+      }]);
+      try {
+        await base44.entities.PracticeTask.create({
+          title: it.title, piece_id: it.piece_id || null, piece_title: it.piece_title || null,
+          section_id: it.section_id || null, focus: it.focus || '', assigned_date: selectedDay,
+          estimated_minutes: it.minutes || 10, priority: 'medium', type: it.piece_id ? 'piece' : 'technique',
+          completed: true, completed_date: selectedDay,
+        });
+      } catch {}
+      load();
     }
-    load();
   };
 
   const handleFirstPieceSaved = async () => {
@@ -267,6 +280,30 @@ export default function Planner() {
 
   const upcomingEvents = getUpcomingEvents(pieces, goals);
   const eventDays = eventDates;
+
+  // Derive modal state from URL search params so the Android back gesture
+  // closes modals cleanly (backing out of ?modal=... closes the modal).
+  const modal = searchParams.get('modal');
+  const modalPieceId = searchParams.get('piece');
+  const modalSectionId = searchParams.get('section');
+  const modalTaskId = searchParams.get('task');
+  const modalDate = searchParams.get('date');
+  const modalEventSource = searchParams.get('eventSource');
+  const openModal = (name, params = {}) => setSearchParams({ modal: name, ...params });
+  const closeModal = () => setSearchParams({}, { replace: true });
+  const showAddPiece = modal === 'addPiece';
+  const addingSectionFor = modal === 'addSection' ? pieces.find((p) => p.id === modalPieceId) : null;
+  const showAddEvent = modal === 'addEvent';
+  const addingTaskFor = modal === 'addTask' ? modalDate : null;
+  const editingPiece = modal === 'editPiece' ? pieces.find((p) => p.id === modalPieceId) : null;
+  const editingSection = modal === 'editSection' ? sections.find((s) => s.id === modalSectionId) : null;
+  const editingTask = modal === 'editTask' ? tasks.find((t) => t.id === modalTaskId) : null;
+  const editingEvent = modal === 'editEvent' && modalEventSource
+    ? upcomingEvents.find((e) => {
+        const idx = modalEventSource.indexOf(':');
+        return e.sourceType === modalEventSource.slice(0, idx) && e.sourceId === modalEventSource.slice(idx + 1);
+      })
+    : null;
 
   return (
     <PullToRefresh onRefresh={load}>
@@ -333,10 +370,10 @@ export default function Planner() {
           date={selectedDay}
           items={dayItems}
           onToggle={toggleTask}
-          onAdd={() => setAddingTaskFor(selectedDay)}
+          onAdd={() => openModal('addTask', { date: selectedDay })}
           onEdit={(item) => {
             const task = tasks.find((t) => t.id === item.persistedId);
-            if (task) setEditingTask(task);
+            if (task) openModal('editTask', { task: task.id });
           }}
           onDelete={async (item) => {
             if (!item.persistedId) return;
@@ -351,7 +388,7 @@ export default function Planner() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-semibold text-primary">Pieces & Sections</h2>
-          <button onClick={() => setShowAddPiece(true)} className="grid place-items-center w-7 h-7 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 active:scale-95">
+          <button onClick={() => openModal('addPiece')} className="grid place-items-center w-7 h-7 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 active:scale-95">
             <Plus className="w-4 h-4" />
           </button>
         </div>
@@ -376,7 +413,7 @@ export default function Planner() {
                   </p>
                 </div>
                 <button
-                  onClick={(e) => { e.stopPropagation(); setEditingPiece(p); }}
+                  onClick={(e) => { e.stopPropagation(); openModal('editPiece', { piece: p.id }); }}
                   className="p-1.5 text-muted-foreground hover:text-primary flex-shrink-0"
                   aria-label="Edit piece"
                 >
@@ -424,7 +461,7 @@ export default function Planner() {
                         </div>
                       </div>
                       <div className="flex items-center gap-1">
-                        <button onClick={() => setEditingSection(s)} className="p-1.5 text-muted-foreground hover:text-primary">
+                        <button onClick={() => openModal('editSection', { section: s.id })} className="p-1.5 text-muted-foreground hover:text-primary">
                           <Pencil className="w-4 h-4" />
                         </button>
                         <button onClick={() => deleteSection(s.id, load)} className="p-1.5 text-muted-foreground hover:text-destructive">
@@ -434,7 +471,7 @@ export default function Planner() {
                     </div>
                   ))}
                   {secs.length === 0 && <p className="text-xs text-muted-foreground py-1">No sections yet. Break this piece down to practice strategically.</p>}
-                  <button onClick={() => setAddingSectionFor(p)} className="btn-ghost w-full text-sm">
+                  <button onClick={() => openModal('addSection', { piece: p.id })} className="btn-ghost w-full text-sm">
                     <Plus className="w-4 h-4" /> Add section
                   </button>
                 </div>
@@ -454,7 +491,7 @@ export default function Planner() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-semibold text-primary">Events</h2>
-          <button onClick={() => setShowAddEvent(true)} className="grid place-items-center w-7 h-7 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 active:scale-95">
+          <button onClick={() => openModal('addEvent')} className="grid place-items-center w-7 h-7 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 active:scale-95">
             <Plus className="w-4 h-4" />
           </button>
         </div>
@@ -484,7 +521,7 @@ export default function Planner() {
                   </span>
                 )}
                 <button
-                  onClick={() => setEditingEvent(e)}
+                  onClick={() => openModal('editEvent', { eventSource: e.sourceType + ':' + e.sourceId })}
                   className="p-1.5 text-muted-foreground hover:text-primary flex-shrink-0"
                   aria-label="Edit event"
                 >
@@ -503,26 +540,26 @@ export default function Planner() {
         )}
       </section>
 
-      {showAddPiece && pieces.length === 0 && <FirstPieceSetup onClose={() => setShowAddPiece(false)} onSaved={() => { setShowAddPiece(false); handleFirstPieceSaved(); }} />}
-      {showAddPiece && pieces.length > 0 && <AddPieceModal isFirstPiece={false} onClose={() => setShowAddPiece(false)} onSaved={() => { setShowAddPiece(false); load(); }} />}
+      {showAddPiece && pieces.length === 0 && <FirstPieceSetup onClose={closeModal} onSaved={() => { closeModal(); handleFirstPieceSaved(); }} />}
+      {showAddPiece && pieces.length > 0 && <AddPieceModal isFirstPiece={false} onClose={closeModal} onSaved={() => { closeModal(); load(); }} />}
       {addingSectionFor && (
-        <AddSectionModal piece={addingSectionFor} onClose={() => setAddingSectionFor(null)} onSaved={() => { setAddingSectionFor(null); load(); }} />
+        <AddSectionModal piece={addingSectionFor} onClose={closeModal} onSaved={() => { closeModal(); load(); }} />
       )}
-      {showAddEvent && <AddEventModal pieces={pieces} onClose={() => setShowAddEvent(false)} onSaved={() => { setShowAddEvent(false); load(); }} />}
+      {showAddEvent && <AddEventModal pieces={pieces} onClose={closeModal} onSaved={() => { closeModal(); load(); }} />}
       {addingTaskFor && (
-        <AddTaskModal date={addingTaskFor} pieces={pieces} onClose={() => setAddingTaskFor(null)} onSaved={() => { setAddingTaskFor(null); load(); }} />
+        <AddTaskModal date={addingTaskFor} pieces={pieces} onClose={closeModal} onSaved={() => { closeModal(); load(); }} />
       )}
       {editingPiece && (
-        <EditPieceModal piece={editingPiece} goals={goals} onClose={() => setEditingPiece(null)} onSaved={() => { setEditingPiece(null); load(); }} />
+        <EditPieceModal piece={editingPiece} goals={goals} onClose={closeModal} onSaved={() => { closeModal(); load(); }} />
       )}
       {editingSection && (
-        <EditSectionModal section={editingSection} onClose={() => setEditingSection(null)} onSaved={() => { setEditingSection(null); load(); }} />
+        <EditSectionModal section={editingSection} onClose={closeModal} onSaved={() => { closeModal(); load(); }} />
       )}
       {editingTask && (
-        <EditTaskModal task={editingTask} pieces={pieces} onClose={() => setEditingTask(null)} onSaved={() => { setEditingTask(null); load(); }} />
+        <EditTaskModal task={editingTask} pieces={pieces} onClose={closeModal} onSaved={() => { closeModal(); load(); }} />
       )}
       {editingEvent && (
-        <EditEventModal event={editingEvent} pieces={pieces} onClose={() => setEditingEvent(null)} onSaved={() => { setEditingEvent(null); load(); }} />
+        <EditEventModal event={editingEvent} pieces={pieces} onClose={closeModal} onSaved={() => { closeModal(); load(); }} />
       )}
       {generating && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-background/90 backdrop-blur-sm">

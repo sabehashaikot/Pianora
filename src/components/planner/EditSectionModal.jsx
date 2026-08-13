@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Modal, Label, Input, Textarea } from './FormPrimitives';
+import { BottomSheetSelect } from '@/components/ui/bottom-sheet-select';
 
 export default function EditSectionModal({ section, onClose, onSaved }) {
   const [form, setForm] = useState({
@@ -27,17 +28,25 @@ export default function EditSectionModal({ section, onClose, onSaved }) {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <Label>Difficulty</Label>
-          <select value={form.difficulty} onChange={(e) => setForm({ ...form, difficulty: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
-            {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} / 5</option>)}
-          </select>
+          <BottomSheetSelect
+            value={form.difficulty}
+            onChange={(v) => setForm({ ...form, difficulty: v })}
+            options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n} / 5` }))}
+            label="Difficulty"
+          />
         </div>
         <div>
           <Label>Priority</Label>
-          <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-          </select>
+          <BottomSheetSelect
+            value={form.priority}
+            onChange={(v) => setForm({ ...form, priority: v })}
+            options={[
+              { value: 'low', label: 'Low' },
+              { value: 'medium', label: 'Medium' },
+              { value: 'high', label: 'High' },
+            ]}
+            label="Priority"
+          />
         </div>
       </div>
       <Textarea label="Teacher notes" value={form.teacher_notes} onChange={(v) => setForm({ ...form, teacher_notes: v })} placeholder="Hands separately first…" />

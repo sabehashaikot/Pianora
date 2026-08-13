@@ -5,6 +5,7 @@ import { Loader2, ArrowRight } from "lucide-react";
 import AuthShell from "@/components/AuthShell";
 import GoogleIcon from "@/components/GoogleIcon";
 import { safeReturnTo } from "@/lib/authReturnTo";
+import { BottomSheetSelect } from "@/components/ui/bottom-sheet-select";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 const YEARS_OPTIONS = ["Less than 1 year", "1–2 years", "3–5 years", "6–8 years", "9+ years"];
@@ -234,39 +235,39 @@ export default function Register() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Grade (6–12)</label>
-              <select
+              <BottomSheetSelect
                 value={profile.grade}
-                onChange={(e) => setProfile({ ...profile, grade: e.target.value })}
-                className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-              >
-                {[6, 7, 8, 9, 10, 11, 12].map((g) => (
-                  <option key={g} value={g}>Grade {g}</option>
-                ))}
-              </select>
+                onChange={(v) => setProfile({ ...profile, grade: v })}
+                options={[6, 7, 8, 9, 10, 11, 12].map((g) => ({ value: g, label: `Grade ${g}` }))}
+                label="Grade"
+                triggerClassName="mt-1.5 py-3"
+              />
             </div>
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Skill level</label>
-              <select
+              <BottomSheetSelect
                 value={profile.skill_level}
-                onChange={(e) => setProfile({ ...profile, skill_level: e.target.value })}
-                className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-              >
-                <option>Beginner</option>
-                <option>Intermediate</option>
-                <option>Advanced</option>
-              </select>
+                onChange={(v) => setProfile({ ...profile, skill_level: v })}
+                options={[
+                  { value: 'Beginner', label: 'Beginner' },
+                  { value: 'Intermediate', label: 'Intermediate' },
+                  { value: 'Advanced', label: 'Advanced' },
+                ]}
+                label="Skill level"
+                triggerClassName="mt-1.5 py-3"
+              />
             </div>
           </div>
 
           <div>
             <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Years playing</label>
-            <select
+            <BottomSheetSelect
               value={profile.years_playing}
-              onChange={(e) => setProfile({ ...profile, years_playing: e.target.value })}
-              className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            >
-              {YEARS_OPTIONS.map((y) => <option key={y} value={y}>{y}</option>)}
-            </select>
+              onChange={(v) => setProfile({ ...profile, years_playing: v })}
+              options={YEARS_OPTIONS.map((y) => ({ value: y, label: y }))}
+              label="Years playing"
+              triggerClassName="mt-1.5 py-3"
+            />
           </div>
 
           <div>
@@ -288,26 +289,28 @@ export default function Register() {
           {profile.takes_lessons && (
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Lesson day</label>
-              <select
+              <BottomSheetSelect
                 value={profile.lesson_day}
-                onChange={(e) => setProfile({ ...profile, lesson_day: e.target.value })}
-                className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-              >
-                <option value="">No lesson day</option>
-                {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
-              </select>
+                onChange={(v) => setProfile({ ...profile, lesson_day: v })}
+                options={[
+                  { value: '', label: 'No lesson day' },
+                  ...DAYS.map((d) => ({ value: d, label: d })),
+                ]}
+                label="Lesson day"
+                triggerClassName="mt-1.5 py-3"
+              />
             </div>
           )}
 
           <div>
             <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Typical daily practice time</label>
-            <select
+            <BottomSheetSelect
               value={profile.daily_practice_minutes}
-              onChange={(e) => setProfile({ ...profile, daily_practice_minutes: e.target.value })}
-              className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            >
-              {DAILY_PRACTICE_OPTIONS.map((m) => <option key={m} value={m}>{m}</option>)}
-            </select>
+              onChange={(v) => setProfile({ ...profile, daily_practice_minutes: v })}
+              options={DAILY_PRACTICE_OPTIONS.map((m) => ({ value: m, label: m }))}
+              label="Daily practice time"
+              triggerClassName="mt-1.5 py-3"
+            />
           </div>
 
           <div>
@@ -333,14 +336,16 @@ export default function Register() {
             <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               What's your primary goal? <span className="text-destructive">*</span>
             </label>
-            <select
+            <BottomSheetSelect
               value={profile.primary_goal}
-              onChange={(e) => setProfile({ ...profile, primary_goal: e.target.value })}
-              className="mt-1.5 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            >
-              <option value="">Select a goal…</option>
-              {PRIMARY_GOAL_OPTIONS.map((g) => <option key={g} value={g}>{g}</option>)}
-            </select>
+              onChange={(v) => setProfile({ ...profile, primary_goal: v })}
+              options={[
+                { value: '', label: 'Select a goal…' },
+                ...PRIMARY_GOAL_OPTIONS.map((g) => ({ value: g, label: g })),
+              ]}
+              label="Primary goal"
+              triggerClassName="mt-1.5 py-3"
+            />
           </div>
 
           <button onClick={handleProfileContinue} className="btn-primary w-full h-12">

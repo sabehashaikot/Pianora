@@ -5,6 +5,7 @@ import { Music2, ChevronLeft, Sparkles, TrendingUp, ArrowRight, Loader2 } from '
 import RecordingControls from '@/components/RecordingControls';
 import { scoreColor, formatDate } from '@/lib/practiceUtils';
 import { analyzeAudioBlob } from '@/lib/audioAnalysis';
+import { BottomSheetSelect } from '@/components/ui/bottom-sheet-select';
 
 export default function Recording() {
   const navigate = useNavigate();
@@ -136,18 +137,30 @@ Only when you can clearly hear piano playing, set "audio_detected" to true and g
       <div className="space-y-3">
         <div>
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Piece</label>
-          <select value={pieceId} onChange={(e) => { setPieceId(e.target.value); setSectionId(''); }} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
-            <option value="">Select a piece…</option>
-            {pieces.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-          </select>
+          <BottomSheetSelect
+            value={pieceId}
+            onChange={(v) => { setPieceId(v); setSectionId(''); }}
+            options={[
+              { value: '', label: 'Select a piece…' },
+              ...pieces.map((p) => ({ value: p.id, label: p.title })),
+            ]}
+            label="Piece"
+            triggerClassName="py-3"
+          />
         </div>
         {piece && sectionSections.length > 0 && (
           <div>
             <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Section (optional)</label>
-            <select value={sectionId} onChange={(e) => setSectionId(e.target.value)} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
-              <option value="">Whole piece</option>
-              {sectionSections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
+            <BottomSheetSelect
+              value={sectionId}
+              onChange={(v) => setSectionId(v)}
+              options={[
+                { value: '', label: 'Whole piece' },
+                ...sectionSections.map((s) => ({ value: s.id, label: s.name })),
+              ]}
+              label="Section"
+              triggerClassName="py-3"
+            />
           </div>
         )}
         {pieces.length === 0 && (

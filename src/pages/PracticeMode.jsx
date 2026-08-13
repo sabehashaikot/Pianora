@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Check, Clock, Mic, StickyNote, ChevronLeft, Play, Pause, RotateCcw, Flag, Piano, X } from 'lucide-react';
 import { todayDateStr, addDays, priorityStyle, formatDuration } from '@/lib/practiceUtils';
@@ -11,8 +11,13 @@ import EventDayCard from '@/components/EventDayCard';
 export default function PracticeMode() {
   const [loading, setLoading] = useState(true);
   const [plan, setPlan] = useState(null);
-  const [activeId, setActiveId] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const activeId = searchParams.get('task');
+  const setActiveId = (id) => {
+    if (id) setSearchParams({ task: id });
+    else setSearchParams({}, { replace: true });
+  };
 
   const load = async () => {
     const data = await loadPracticeData();

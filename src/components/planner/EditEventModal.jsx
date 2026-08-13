@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Modal, Label, Input } from './FormPrimitives';
+import { BottomSheetSelect } from '@/components/ui/bottom-sheet-select';
 import PiecePicker from './PiecePicker';
 
 const PIECE_GOAL_MAP = {
@@ -69,13 +70,18 @@ export default function EditEventModal({ event, pieces, onClose, onSaved }) {
       )}
       <div>
         <Label>Type</Label>
-        <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
-          <option value="recital">Recital</option>
-          <option value="competition">Competition</option>
-          <option value="performance">Performance</option>
-          <option value="audition">Audition</option>
-          <option value="milestone">Milestone</option>
-        </select>
+        <BottomSheetSelect
+          value={form.type}
+          onChange={(v) => setForm({ ...form, type: v })}
+          options={[
+            { value: 'recital', label: 'Recital' },
+            { value: 'competition', label: 'Competition' },
+            { value: 'performance', label: 'Performance' },
+            { value: 'audition', label: 'Audition' },
+            { value: 'milestone', label: 'Milestone' },
+          ]}
+          label="Type"
+        />
       </div>
       <div>
         <Label>Date</Label>
