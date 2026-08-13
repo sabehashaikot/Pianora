@@ -6,8 +6,10 @@ import { mergeWithCachedProfile } from '@/lib/profileCache';
 import { Image } from '@/components/ui/image';
 import EditProfileModal from '@/components/profile/EditProfileModal';
 import AccountSettingsModal from '@/components/profile/AccountSettingsModal';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function Profile() {
+  const { refreshUser } = useAuth();
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState(null);
   const [showEditProfile, setShowEditProfile] = useState(false);
@@ -123,7 +125,7 @@ export default function Profile() {
       </section>
 
       {showEditProfile && (
-        <EditProfileModal user={user} onClose={() => setShowEditProfile(false)} onSaved={(u) => { setUser(u); setShowEditProfile(false); }} />
+        <EditProfileModal user={user} onClose={() => setShowEditProfile(false)} onSaved={async (u) => { setUser(u); setShowEditProfile(false); await refreshUser(); }} />
       )}
       {showAccountSettings && (
         <AccountSettingsModal user={user} onClose={() => setShowAccountSettings(false)} />

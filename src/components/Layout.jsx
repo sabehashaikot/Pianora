@@ -2,6 +2,7 @@ import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { Home, CalendarDays, Music2, BarChart3, Heart, UserCircle2 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import Logo from '@/components/Logo';
+import { Image } from '@/components/ui/image';
 
 const sideNavItems = [
   { to: '/', label: 'Home', icon: Home, end: true },
@@ -19,7 +20,7 @@ export default function Layout() {
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-md min-h-screen flex flex-col relative">
         <header className="sticky top-0 z-30 backdrop-blur-xl bg-background/80 border-b border-border/50">
-          <div className="flex items-center justify-between px-5 py-3.5">
+          <div className="flex items-center justify-between px-5 py-2">
             <button onClick={() => navigate('/')} className="flex items-center">
               <Logo size="sm-md" />
             </button>
@@ -27,9 +28,13 @@ export default function Layout() {
               onClick={() => navigate('/profile')}
               className="flex items-center gap-2 rounded-full bg-secondary pl-1 pr-3 py-1 active:scale-95 transition"
             >
-              <span className="grid place-items-center w-7 h-7 rounded-full bg-primary text-primary-foreground text-xs font-bold">
-                {firstName.charAt(0).toUpperCase()}
-              </span>
+              {user?.avatar_url ? (
+                <Image src={user.avatar_url} alt="" className="w-7 h-7 rounded-full overflow-hidden" fittingType="fill" />
+              ) : (
+                <span className="grid place-items-center w-7 h-7 rounded-full bg-primary text-primary-foreground text-xs font-bold">
+                  {firstName.charAt(0).toUpperCase()}
+                </span>
+              )}
               <span className="text-sm font-semibold text-secondary-foreground max-w-[80px] truncate">{firstName}</span>
             </button>
           </div>

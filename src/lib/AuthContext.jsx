@@ -133,6 +133,18 @@ export const AuthProvider = ({ children }) => {
     window.location.href = '/login';
   };
 
+  // Re-fetch the current user so every component reading from AuthContext
+  // (header avatar, profile page, etc.) picks up profile changes instantly.
+  const refreshUser = async () => {
+    try {
+      const freshUser = await base44.auth.me();
+      setUser(freshUser);
+      return freshUser;
+    } catch {
+      return null;
+    }
+  };
+
   return (
     <AuthContext.Provider value={{ 
       user, 
@@ -145,7 +157,8 @@ export const AuthProvider = ({ children }) => {
       logout,
       navigateToLogin,
       checkUserAuth,
-      checkAppState
+      checkAppState,
+      refreshUser
     }}>
       {children}
     </AuthContext.Provider>
