@@ -1,5 +1,5 @@
-import { NavLink, useNavigate } from 'react-router-dom';
-import { Home, CalendarDays, Music2, BarChart3, Heart, UserCircle2 } from 'lucide-react';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { Home, CalendarDays, Music2, BarChart3, Heart, UserCircle2, ChevronLeft } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import Logo from '@/components/Logo';
 import AnimatedOutlet from '@/components/AnimatedOutlet';
@@ -15,16 +15,19 @@ const sideNavItems = [
 export default function Layout() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const firstName = (user?.username || user?.full_name || 'Student').split(' ')[0];
+  const isHome = location.pathname === '/';
 
-  // Tab switches always replace the current history entry so the back stack
-  // doesn't grow with every tab change — matching native bottom-nav behavior
-  // where pressing Back exits the app rather than cycling through old tabs.
-  // When already on the tab, this also clears any search params (modals, task
-  // selection) to reset the view to its root.
+  // Clicking an already-active tab resets to the base route, clearing any
+  // search params (modals, task selection) so the view returns to its root.
+  // Switching to a different tab uses normal navigation to preserve the back
+  // stack — matching native bottom-nav behavior.
   const handleTabClick = (e, to) => {
-    e.preventDefault();
-    navigate(to, { replace: true });
+    if (location.pathname === to) {
+      e.preventDefault();
+      navigate(to, { replace: true });
+    }
   };
 
   return (
@@ -32,9 +35,20 @@ export default function Layout() {
       <div className="mx-auto max-w-md min-h-screen flex flex-col relative">
         <header className="sticky top-0 z-30 backdrop-blur-xl bg-background/80 border-b border-border/50" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="flex items-center justify-between px-5 py-2">
-            <button onClick={() => navigate('/')} className="flex items-center">
-              <Logo size="sm-md" />
-            </button>
+            {isHome ? (
+              <button onClick={() => navigate('/')} className="flex items-center">
+                <Logo size="sm-md" />
+              </button>
+            ) : (
+              <button
+                onClick={() => navigate(-1)}
+                className="flex items-center gap-1 text-sm font-semibold text-muted-foreground active:scale-95 transition"
+                aria-label="Go back"
+              >
+                <ChevronLeft className="w-5 h-5" />
+                Back
+              </button>
+            )}
             <div className="flex items-center gap-2">
               <button
                 onClick={() => navigate('/profile')}
