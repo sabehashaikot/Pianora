@@ -32,6 +32,57 @@ export async function createEventForPiece(piece, { name, date }) {
   });
 }
 
+// Syncs the Goal event linked to a piece based on its current goal + event name/date.
+// - Recital/Competition with a name + date -> create or update the linked Goal
+//   (title, type, date, associated piece) so it stays in sync with the piece.
+// - Goal changed away from Recital/Competition -> remove the piece from the linked
+//   Goal (delete it if it only referenced this piece, otherwise unlink the piece).
+//   The piece itself is never deleted.
+// Returns the Goal record (created/updated/deleted) or null when nothing changed.
+export async function syncEventForPiece(piece, goals, { name, date }) {
+  const isEventGoal = piece.goal === 'Recital' || piece.goal === 'Competition';
+  const linked = (goals || []).find(
+    (g) => g.piece_id === piece.id || (Array.isArray(g.piece_ids) && g.piece_ids.includes(piece.id)),
+  );
+
+  if (isEventGoal && name && name.trim() && date) {
+    const type = PIECE_GOAL_TO_EVENT_TYPE[piece.goal];
+    if (linked) {
+      return base44.entities.Goal.update(linked.id, {
+        title: name.trim(),
+        type,
+        target_date: date,
+        piece_id: piece.id,
+        piece_ids: [piece.id],
+      });
+    }
+    return base44.entities.Goal.create({
+      title: name.trim(),
+      type,
+      target_date: date,
+      piece_id: piece.id,
+      piece_ids: [piece.id],
+      status: 'active',
+    });
+  }
+
+  // Goal is no longer Recital/Competition (or name/date missing): remove/unlink.
+  if (linked) {
+    const allIds = Array.isArray(linked.piece_ids) && linked.piece_ids.length
+      ? linked.piece_ids
+      : (linked.piece_id ? [linked.piece_id] : []);
+    const otherPieces = allIds.filter((id) => id !== piece.id);
+    if (otherPieces.length === 0) {
+      return base44.entities.Goal.delete(linked.id);
+    }
+    return base44.entities.Goal.update(linked.id, {
+      piece_id: otherPieces[0] || null,
+      piece_ids: otherPieces,
+    });
+  }
+  return null;
+}
+
 // Set of piece IDs linked to at least one Goal event (via piece_id or piece_ids).
 // Used to suppress duplicate "piece events" in getUpcomingEvents.
 export function linkedPieceIds(goals) {

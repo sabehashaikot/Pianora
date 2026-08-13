@@ -5,7 +5,7 @@ const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DOW_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 // dayInfo: { [isoDate]: { total, completed, practiced } }
-export default function WeekCalendar({ weekStart, selected, onSelect, dayInfo = {}, lessonDay, onPrev, onNext }) {
+export default function WeekCalendar({ weekStart, selected, onSelect, dayInfo = {}, lessonDay, eventDays, onPrev, onNext }) {
   const today = todayDateStr();
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const weekEnd = addDays(weekStart, 6);
@@ -48,6 +48,7 @@ export default function WeekCalendar({ weekStart, selected, onSelect, dayInfo = 
           const practiced = info.practiced;
           const hasTasks = info.total > 0;
           const allDone = hasTasks && info.completed === info.total;
+          const hasEvent = !!(eventDays && eventDays.has(iso));
 
           const dotColor = isLesson
             ? 'bg-primary'
@@ -73,7 +74,10 @@ export default function WeekCalendar({ weekStart, selected, onSelect, dayInfo = 
                 {isLesson && !isSel ? 'Lesson' : dow}
               </span>
               <span className="text-lg font-display font-semibold leading-none">{num}</span>
-              <span className={`w-1.5 h-1.5 rounded-full ${dotColor} ${isToday && !isSel && !isLesson ? 'ring-2 ring-accent/40' : ''}`} />
+              <div className="flex items-center gap-0.5">
+                <span className={`w-1.5 h-1.5 rounded-full ${dotColor} ${isToday && !isSel && !isLesson ? 'ring-2 ring-accent/40' : ''}`} />
+                {hasEvent && <span className={`w-1 h-1 rounded-full ${isSel ? 'bg-amber-300' : 'bg-amber-500'}`} />}
+              </div>
             </button>
           );
         })}

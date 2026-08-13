@@ -244,6 +244,7 @@ export default function Planner() {
   };
 
   const upcomingEvents = getUpcomingEvents(pieces, goals);
+  const eventDays = new Set(upcomingEvents.map((e) => e.date));
 
   return (
     <div className="space-y-5 pt-2 animate-in">
@@ -301,6 +302,7 @@ export default function Planner() {
           onSelect={setSelectedDay}
           dayInfo={dayInfo}
           lessonDay={lessonDay}
+          eventDays={eventDays}
           onPrev={() => setVisibleWeekStart(addDays(visibleWeekStart, -7))}
           onNext={() => setVisibleWeekStart(addDays(visibleWeekStart, 7))}
         />
@@ -488,7 +490,7 @@ export default function Planner() {
         <AddTaskModal date={addingTaskFor} pieces={pieces} onClose={() => setAddingTaskFor(null)} onSaved={() => { setAddingTaskFor(null); load(); }} />
       )}
       {editingPiece && (
-        <EditPieceModal piece={editingPiece} onClose={() => setEditingPiece(null)} onSaved={() => { setEditingPiece(null); load(); }} />
+        <EditPieceModal piece={editingPiece} goals={goals} onClose={() => setEditingPiece(null)} onSaved={() => { setEditingPiece(null); load(); }} />
       )}
       {editingSection && (
         <EditSectionModal section={editingSection} onClose={() => setEditingSection(null)} onSaved={() => { setEditingSection(null); load(); }} />
@@ -632,10 +634,15 @@ function AddPieceModal({ isFirstPiece, onClose, onSaved }) {
       {form.goal !== 'Personal Learning' && (
         <div className="space-y-3">
           <div>
-            <Label>Event date</Label>
+            <Label>{form.goal === 'Recital' ? 'Recital Date' : form.goal === 'Competition' ? 'Competition Date' : 'Event date'}</Label>
             <input type="date" value={form.performance_date} onChange={(e) => setForm({ ...form, performance_date: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
           </div>
-          <Input label="Event name" value={form.event_name} onChange={(v) => setForm({ ...form, event_name: v })} placeholder="Spring Recital" />
+          <Input
+            label={form.goal === 'Recital' ? 'Recital Name' : form.goal === 'Competition' ? 'Competition Name' : 'Event name'}
+            value={form.event_name}
+            onChange={(v) => setForm({ ...form, event_name: v })}
+            placeholder={form.goal === 'Recital' ? 'Winter Piano Recital' : form.goal === 'Competition' ? 'Seattle Young Musicians Competition' : 'Spring Recital'}
+          />
         </div>
       )}
       <Textarea label="Teacher notes" value={form.teacher_notes} onChange={(v) => setForm({ ...form, teacher_notes: v })} placeholder="Focus on dynamics in the recap…" />
