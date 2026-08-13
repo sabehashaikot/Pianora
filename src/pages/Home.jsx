@@ -202,8 +202,8 @@ export default function Home() {
               </p>
             </div>
             {dl != null && dl >= 0 && (
-              <span className="pill bg-accent/15 text-accent-foreground font-semibold whitespace-nowrap flex-shrink-0">
-                {dl === 0 ? 'Today' : `${dl} days left`}
+              <span className="pill bg-amber-50 text-amber-700 border border-amber-100 whitespace-nowrap flex-shrink-0">
+                {dl === 0 ? 'Today' : `in ${dl} day${dl === 1 ? '' : 's'}`}
               </span>
             )}
           </Link>
