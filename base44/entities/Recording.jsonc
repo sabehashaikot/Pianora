@@ -62,9 +62,7 @@
       "type": "string"
     }
   },
-  "required": [
-    "piece_id"
-  ],
+  "required": [],
   "rls": {
     "read": {
       "$or": [

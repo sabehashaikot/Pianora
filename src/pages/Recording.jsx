@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Music2, ChevronLeft, Sparkles, TrendingUp, ArrowRight, Loader2 } from 'lucide-react';
 import RecordingControls from '@/components/RecordingControls';
-import { scoreColor, formatDate } from '@/lib/practiceUtils';
+import { scoreColor, formatDate, priorityStyle } from '@/lib/practiceUtils';
+import { loadPracticeData, buildTodayPlan } from '@/lib/adaptivePlan';
 import { analyzeAudioBlob } from '@/lib/audioAnalysis';
 import { BottomSheetSelect } from '@/components/ui/bottom-sheet-select';
 
@@ -19,19 +20,32 @@ export default function Recording() {
   const [result, setResult] = useState(null);
   const [saved, setSaved] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [plan, setPlan] = useState(null);
+  const [selectedTask, setSelectedTask] = useState(null);
   const lastBlobRef = useRef(null);
 
   useEffect(() => {
     base44.entities.Piece.list().then((p) => setPieces(p || []));
     base44.entities.Section.list().then((s) => setSections(s || []));
+    loadPracticeData().then((data) => setPlan(buildTodayPlan(data)));
   }, []);
 
+  const todayTasks = (plan?.items || []).filter((t) => t.type !== 'lesson' && t.type !== 'event');
+  const selectTask = (t) => {
+    setSelectedTask(t);
+    setPieceId(t.piece_id || '');
+    setSectionId(t.section_id || '');
+    setResult(null);
+    setSaved(false);
+    setNotice(null);
+  };
   const piece = pieces.find((p) => p.id === pieceId);
   const sectionSections = sections.filter((s) => s.piece_id === pieceId);
   const section = sections.find((s) => s.id === sectionId);
 
   const analyze = async () => {
-    if (!blob || !piece) return;
+    if (!blob) return;
+    if (!piece && !selectedTask) return;
     if (blob.size < 1000 || duration < 1) {
       alert('Please record at least a few seconds of audio before submitting.');
       return;
@@ -52,13 +66,13 @@ export default function Recording() {
       // a bare Blob uploads as an empty file object on the server side.
       const file = new File([blob], `recording-${Date.now()}.webm`, { type: blob.type || 'audio/webm' });
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      const prevRecs = await base44.entities.Recording.filter({ piece_id: pieceId }, '-recorded_date', 5);
+      const prevRecs = pieceId ? await base44.entities.Recording.filter({ piece_id: pieceId }, '-recorded_date', 5) : [];
       const prev = prevRecs && prevRecs[0];
 
       const res = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are Pianora, a supportive piano practice coach for a teenage student (ages 11-18). A student just recorded themselves playing "${piece.title}" by ${piece.composer || 'an unknown composer'} (difficulty ${piece.difficulty || 2}/5, key ${piece.key_signature || 'unknown'})${section ? `, focusing on the section "${section.name}" (${section.focus || 'general focus'})` : ''}.
+        prompt: `You are Pianora, a supportive piano practice coach for a teenage student (ages 11-18). A student just recorded themselves ${piece ? `playing "${piece.title}" by ${piece.composer || 'an unknown composer'} (difficulty ${piece.difficulty || 2}/5, key ${piece.key_signature || 'unknown'})${section ? `, focusing on the section "${section.name}" (${section.focus || 'general focus'})` : ''}` : `practicing "${selectedTask?.title || 'a technique exercise'}"${selectedTask?.focus ? `, focusing on ${selectedTask.focus}` : ''}`}.
 
-${prev ? `Their previous recording scored ${prev.overall_score}/100 overall. Help them see growth.` : 'This appears to be their first recording of this piece.'}
+${prev ? `Their previous recording scored ${prev.overall_score}/100 overall. Help them see growth.` : 'This appears to be their first recording.'}
 
 First, listen carefully and decide whether the recording actually contains audible piano playing — clear, sustained musical notes from a keyboard/piano. If the recording is mostly silence, ambient room noise, speech, or any non-piano audio, set "audio_detected" to false, set every score to 0, put a single brief sentence in "feedback" explaining that no clear piano performance was detected, and leave "improvement_note" empty. Do NOT invent scores or coaching for audio that isn't a real piano performance.
 
@@ -88,8 +102,8 @@ Only when you can clearly hear piano playing, set "audio_detected" to true and g
       setNotice(null);
 
       const rec = {
-        piece_id: pieceId,
-        piece_title: piece.title,
+        piece_id: pieceId || null,
+        piece_title: piece ? piece.title : (selectedTask?.title || ''),
         section_id: sectionId || null,
         section_name: section?.name || null,
         recorded_date: new Date().toISOString(),
@@ -116,11 +130,11 @@ Only when you can clearly hear piano playing, set "audio_detected" to true and g
   // Auto-trigger analysis as soon as a new recording is captured, so the
   // student gets their scores and improvement notes without an extra tap.
   useEffect(() => {
-    if (!blob || !pieceId || lastBlobRef.current === blob) return;
+    if (!blob || (!pieceId && !selectedTask) || lastBlobRef.current === blob) return;
     lastBlobRef.current = blob;
     analyze();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blob, pieceId]);
+  }, [blob, pieceId, selectedTask]);
 
   return (
     <div className="space-y-5 pt-2 animate-in">
@@ -133,13 +147,37 @@ Only when you can clearly hear piano playing, set "audio_detected" to true and g
         <p className="text-sm text-muted-foreground">Capture a take and get instant, supportive insights.</p>
       </div>
 
+      {/* Today's practice tasks */}
+      {todayTasks.length > 0 && (
+        <div className="space-y-2">
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Today's practice tasks</label>
+          <div className="space-y-2">
+            {todayTasks.map((t) => (
+              <button
+                key={t.key}
+                onClick={() => selectTask(t)}
+                className={`card p-3.5 flex items-center gap-3 w-full text-left transition active:scale-[0.98] ${selectedTask?.key === t.key ? 'ring-2 ring-primary' : ''}`}
+              >
+                <span className={`pill border ${priorityStyle[t.priority] || priorityStyle.medium}`}>{t.priority}</span>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-sm truncate">{t.title}</p>
+                  {t.piece_title && <p className="text-xs text-muted-foreground truncate">{t.piece_title}</p>}
+                  {t.focus && <p className="text-xs text-muted-foreground truncate">{t.focus}</p>}
+                </div>
+                <span className="text-[11px] text-muted-foreground flex-shrink-0">{t.minutes} min</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Piece selection */}
       <div className="space-y-3">
         <div>
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Piece</label>
           <BottomSheetSelect
             value={pieceId}
-            onChange={(v) => { setPieceId(v); setSectionId(''); }}
+            onChange={(v) => { setPieceId(v); setSectionId(''); setSelectedTask(null); }}
             options={[
               { value: '', label: 'Select a piece…' },
               ...pieces.map((p) => ({ value: p.id, label: p.title })),
@@ -168,10 +206,10 @@ Only when you can clearly hear piano playing, set "audio_detected" to true and g
         )}
       </div>
 
-      {pieceId && (
+      {(pieceId || selectedTask) && (
         <div className="card">
           <RecordingControls
-            label={piece ? piece.title : ''}
+            label={selectedTask ? selectedTask.title : (piece ? piece.title : '')}
             onComplete={(b, secs) => { setBlob(b); setDuration(secs); setResult(null); setSaved(false); setNotice(null); }}
           />
         </div>
