@@ -19,7 +19,7 @@ import { createEventForPiece, eventPieces } from '@/lib/pieceEvent';
 import { Modal, Label, Input, Textarea } from '@/components/planner/FormPrimitives';
 import { buildWeekPlan } from '@/lib/weekPlan';
 import { seedInitialWeekPlan } from '@/lib/seedInitialPlan';
-import { getPersonalization, getUpcomingEvents, EVENT_META, daysUntil, getEventDayMessage } from '@/lib/personalization';
+import { getPersonalization, getUpcomingEvents, EVENT_META, daysUntil } from '@/lib/personalization';
 
 const PIECE_TINTS = ['bg-violet-100 text-violet-700', 'bg-orange-100 text-orange-700', 'bg-teal-100 text-teal-700'];
 
@@ -88,10 +88,6 @@ export default function Planner() {
 
   const [userProfile, setUserProfile] = useState(null);
   const personalization = getPersonalization(userProfile, goals, pieces);
-  const eventDays = {};
-  (personalization.events || []).forEach((ev) => {
-    eventDays[ev.date] = { emoji: (EVENT_META[ev.type] || {}).emoji || '🎯', label: ev.title };
-  });
 
   const sectionsFor = (pieceId) => sections.filter((s) => s.piece_id === pieceId);
   const recommendations = buildRecommendations(pieces, sections, personalization);
@@ -110,7 +106,7 @@ export default function Planner() {
     const planCount = p.items.length + (p.isLesson ? 1 : 0);
     // Past days read as completed (plan shown crossed off); today/future count only real completions.
     const completed = d < today ? Math.max(persistedDone, planCount) : persistedDone;
-    dayInfo[d] = { total: Math.max(persisted.length, planCount), completed, practiced, isEvent: !!p.isEvent };
+    dayInfo[d] = { total: Math.max(persisted.length, planCount), completed, practiced };
   }
 
   // Build the merged item list for the selected day
@@ -128,18 +124,6 @@ export default function Planner() {
       title: 'Piano lesson',
       focus: 'Review new material with your teacher and note any feedback to apply this week.',
       minutes: 30,
-      completed: isPast,
-      toggleable: false,
-    });
-  }
-  if (selPlan.isEvent) {
-    const evMsg = getEventDayMessage(selPlan.event);
-    dayItems.push({
-      key: 'event',
-      type: 'event',
-      title: evMsg.title,
-      focus: evMsg.message,
-      emoji: evMsg.emoji,
       completed: isPast,
       toggleable: false,
     });
@@ -317,7 +301,6 @@ export default function Planner() {
           onSelect={setSelectedDay}
           dayInfo={dayInfo}
           lessonDay={lessonDay}
-          eventDays={eventDays}
           onPrev={() => setVisibleWeekStart(addDays(visibleWeekStart, -7))}
           onNext={() => setVisibleWeekStart(addDays(visibleWeekStart, 7))}
         />
@@ -745,10 +728,7 @@ function AddEventModal({ pieces, onClose, onSaved }) {
           <option value="milestone">Milestone</option>
         </select>
       </div>
-      <div>
-        <Label>Date</Label>
-        <input type="date" value={form.target_date} onChange={(e) => setForm({ ...form, target_date: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
-      </div>
+      <Input label="Date" value={form.target_date} onChange={(v) => setForm({ ...form, target_date: v })} placeholder="2026-10-15" />
       <PiecePicker pieces={pieces} pieceIds={pieceIds} setPieceIds={setPieceIds} />
       <button onClick={save} disabled={saving} className="btn-primary w-full">
         <Plus className="w-4 h-4" /> {saving ? 'Saving…' : 'Add event'}

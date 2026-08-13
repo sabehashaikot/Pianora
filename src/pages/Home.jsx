@@ -149,17 +149,8 @@ export default function Home() {
         </div>
       )}
 
-      {/* Event day message — shown instead of today's practice tasks */}
-      {!isEmpty && todayPlan.isEvent && (
-        <section className="card p-6 text-center bg-gradient-to-br from-primary/10 to-transparent">
-          <span className="text-4xl">{todayPlan.eventMessage.emoji}</span>
-          <h2 className="font-display text-xl font-semibold mt-2">{todayPlan.eventMessage.title}</h2>
-          <p className="text-sm text-muted-foreground mt-2 leading-snug">{todayPlan.eventMessage.message}</p>
-        </section>
-      )}
-
       {/* Today's plan — hidden for first-time users (no pieces yet) */}
-      {!isEmpty && !todayPlan.isEvent && (
+      {!isEmpty && (
         <section>
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-display text-xl font-semibold">Today's Practice</h2>

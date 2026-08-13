@@ -7,28 +7,6 @@
 
 import { linkedPieceIds } from './pieceEvent';
 
-// Normalizes any date string to YYYY-MM-DD format. Handles M/D/YY,
-// M/D/YYYY, ISO timestamps, and other formats the Date constructor can parse.
-// This prevents events with non-standard date formats (e.g. "8/23/26" entered
-// via a text input) from being silently filtered out as past events or failing to
-// match the calendar's YYYY-MM-DD date strings.
-function normalizeDate(dateStr) {
-  if (!dateStr) return null;
-  if (/^\d{4}-\d{2}-\d{2}/.test(dateStr)) return dateStr.slice(0, 10);
-  const mdy = dateStr.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
-  if (mdy) {
-    const month = mdy[1].padStart(2, '0');
-    const day = mdy[2].padStart(2, '0');
-    const year = mdy[3].length === 2 ? `20${mdy[3]}` : mdy[3];
-    return `${year}-${month}-${day}`;
-  }
-  const d = new Date(dateStr);
-  if (!isNaN(d.getTime())) {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  }
-  return dateStr;
-}
-
 // --- Goal profiles -----------------------------------------------------------
 
 export const GOAL_PROFILES = {
@@ -133,7 +111,6 @@ export function getGoalProfile(primaryGoal) {
 
 export function daysUntil(targetDateStr) {
   if (!targetDateStr) return null;
-  targetDateStr = normalizeDate(targetDateStr);
   const now = new Date();
   const todayMid = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
   const [y, m, d] = targetDateStr.split('-').map(Number);
@@ -201,50 +178,25 @@ export const EVENT_META = {
   performance: { emoji: '🎤', label: 'Performance' },
 };
 
-// Event-day messages shown instead of practice tasks on the day of a performance.
-export const EVENT_DAY_MESSAGES = {
-  recital: { emoji: '🎹', title: 'Today is your recital!', message: "You've prepared for this moment — good luck! Take a deep breath, trust your preparation, and enjoy performing. 💜" },
-  competition: { emoji: '🏆', title: 'Today is your competition!', message: "Good luck! Trust your preparation, stay focused, and do your best. You've got this! 🎹" },
-  exam: { emoji: '📝', title: 'Today is your exam!', message: "You've got this! Trust your preparation, stay calm, and play your best. Good luck! 🎹" },
-  audition: { emoji: '🎭', title: 'Today is your audition!', message: "Break a leg! Trust your preparation and show them what you can do. 🎹" },
-  performance: { emoji: '🎤', title: 'Today is your performance!', message: "You've prepared for this moment — go out there and share your music. Enjoy every minute! 💜" },
-  milestone: { emoji: '🎯', title: 'Today is your milestone!', message: "You've reached a milestone! Celebrate your progress and keep making music. 🎹" },
-};
-
-export function normalizeEventType(type) {
-  const t = (type || '').toLowerCase();
-  if (t === 'piano exam' || t === 'exam') return 'exam';
-  return EVENT_DAY_MESSAGES[t] ? t : 'performance';
-}
-
-export function getEventDayMessage(event) {
-  const key = normalizeEventType(event?.type);
-  return EVENT_DAY_MESSAGES[key] || EVENT_DAY_MESSAGES.performance;
-}
-
 // Builds a sorted list of upcoming events from pieces (which store their own
 // goal + performance_date) and standalone Goal records. Used everywhere a
 // countdown or nearest-event is needed so the whole app stays in sync.
 export function getUpcomingEvents(pieces, goals) {
-  // Use the user's local calendar date (not UTC) so an event scheduled for
-  // "today" isn't filtered out in timezones west of UTC — the planner and
-  // calendar all work in local dates, so the events list must too.
-  const _now = new Date();
-  const nowStr = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, '0')}-${String(_now.getDate()).padStart(2, '0')}`;
+  const nowStr = new Date().toISOString().slice(0, 10);
   const linked = linkedPieceIds(goals);
   const events = [];
   for (const p of pieces || []) {
     // Skip pieces already linked to a named Goal event so we never show a
     // duplicate — the Goal event is the single source of truth for the date.
     if (p.goal && p.goal !== 'Personal Learning' && p.performance_date && !linked.has(p.id)) {
-      events.push({ title: p.title, date: normalizeDate(p.performance_date), type: p.goal, sourceId: p.id, sourceType: 'piece', piece_ids: [] });
+      events.push({ title: p.title, date: p.performance_date, type: p.goal, sourceId: p.id, sourceType: 'piece', piece_ids: [] });
     }
   }
   for (const g of goals || []) {
     if (g.status !== 'completed' && g.target_date) {
       events.push({
         title: g.title,
-        date: normalizeDate(g.target_date),
+        date: g.target_date,
         type: g.type,
         sourceId: g.id,
         sourceType: 'goal',
@@ -280,24 +232,6 @@ export function getPersonalization(user, goals, pieces) {
   }
   const phaseConfig = phase ? PHASE_CONFIG[phase] : null;
 
-  // Per-piece event phases: for each piece linked to an event, track the
-  // nearest event's phase so the planner can prioritize that piece toward
-  // readiness (learning → polishing → performance-ready) as its event approaches.
-  // This is per-piece so a piece linked to a later event isn't pushed into
-  // performance-ready mode by a nearer, unrelated event.
-  const pieceEventPhases = {};
-  for (const ev of events) {
-    const evDl = daysUntil(ev.date);
-    const evPhase = getEventPhase(evDl);
-    const ids = Array.isArray(ev.piece_ids) && ev.piece_ids.length ? ev.piece_ids : (ev.piece_id ? [ev.piece_id] : []);
-    for (const pid of ids) {
-      const existing = pieceEventPhases[pid];
-      if (!existing || (evDl != null && (existing.daysUntil == null || evDl < existing.daysUntil))) {
-        pieceEventPhases[pid] = { phase: evPhase, daysUntil: evDl, eventDate: ev.date };
-      }
-    }
-  }
-
   const taskTypeWeights = { ...goalProfile.taskTypeWeights };
   if (phaseConfig) {
     for (const k in taskTypeWeights) {
@@ -315,8 +249,6 @@ export function getPersonalization(user, goals, pieces) {
     phaseConfig,
     daysUntilEvent: dl,
     nearestEvent,
-    events,
-    pieceEventPhases,
     taskTypeWeights,
     headline: phaseConfig
       ? `${goalProfile.headline} · ${phaseConfig.label}`
@@ -343,27 +275,14 @@ const RUN_THROUGH_FOCUS = {
  */
 export function personalizePool(pool, personalization) {
   if (!personalization) return pool;
-  const { phaseConfig, goal, pieceEventPhases } = personalization;
-  const globalRunThroughBoost = phaseConfig?.runThroughBoost ?? 1;
-  const globalSectionBoost = phaseConfig?.sectionBoost ?? 1;
-  const globalPhaseKey = personalization.phase || 'default';
+  const { phaseConfig, goal } = personalization;
+  const runThroughBoost = phaseConfig?.runThroughBoost ?? 1;
+  const sectionBoost = phaseConfig?.sectionBoost ?? 1;
+  const phaseKey = personalization.phase || 'default';
   const goalHint = goal.focusHints?.[0];
 
   return pool.map((item) => {
     const isRunThrough = !item.section_id;
-    // Resolve the phase for this item's piece: a per-piece event phase takes
-    // precedence over the global nearest-event phase, so a piece linked to a later
-    // event isn't pushed into performance-ready mode by a nearer, unrelated event.
-    // Pieces without their own event fall back to the global phase.
-    const pp = item.piece_id ? pieceEventPhases?.[item.piece_id] : null;
-    let runThroughBoost = globalRunThroughBoost;
-    let sectionBoost = globalSectionBoost;
-    let phaseKey = globalPhaseKey;
-    if (pp?.phase && PHASE_CONFIG[pp.phase]) {
-      runThroughBoost = PHASE_CONFIG[pp.phase].runThroughBoost;
-      sectionBoost = PHASE_CONFIG[pp.phase].sectionBoost;
-      phaseKey = pp.phase;
-    }
     let w = item.weight * (isRunThrough ? runThroughBoost : sectionBoost);
 
     let focus = item.focus;
