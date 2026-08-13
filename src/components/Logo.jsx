@@ -1,12 +1,12 @@
 import { Image } from '@/components/ui/image';
 
 // The official Pianora logo (piano icon + wordmark on a dark purple field).
-// The white background has been removed — the area outside the rounded-square logo
-// is fully transparent, so it sits naturally on any app background without a box.
-// Rendered with fittingType="fit" + the native aspect ratio so the full design
-// is always shown without stretching, cropping, or letterboxing.
+// The original image has a white background outside the rounded-square logo. We clip
+// that white area away with a CSS border-radius + overflow:hidden that matches the
+// logo's native squircle shape, so only the rounded-square logo is visible — no
+// white box, no redesign. The logo itself is completely unchanged.
 export const LOGO_URL =
-  'https://media.base44.com/images/public/6a67da2b5917d03bdc3b5fa8/6def03ed2_generated_image.png';
+  'https://media.base44.com/images/public/6a67da2b5917d03bdc3b5fa8/325fdb9b0_image.png';
 
 // Native pixel dimensions — lock the aspect ratio so width always follows height.
 const LOGO_W = 450;
@@ -28,7 +28,7 @@ export default function Logo({ size = 'md', className = '' }) {
       fittingType="fit"
       originWidth={LOGO_W}
       originHeight={LOGO_H}
-      className={`${HEIGHTS[size] || HEIGHTS.md} w-auto ${className}`}
+      className={`${HEIGHTS[size] || HEIGHTS.md} w-auto rounded-[22%] overflow-hidden ${className}`}
     />
   );
 }
