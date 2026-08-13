@@ -20,9 +20,10 @@ const HEIGHTS = {
   lg: 'h-24',   // 96px
   xl: 'h-36',   // 144px — welcome / onboarding hero
   '2xl': 'h-40', // 160px — auth screens
+  '3xl': 'h-48', // 192px — auth screens (float mode)
 };
 
-export default function Logo({ size = 'md', className = '' }) {
+export default function Logo({ size = 'md', float = false, className = '' }) {
   return (
     <Image
       src={LOGO_URL}
@@ -31,7 +32,7 @@ export default function Logo({ size = 'md', className = '' }) {
       originWidth={LOGO_W}
       originHeight={LOGO_H}
       className={`${HEIGHTS[size] || HEIGHTS.md} w-auto ${className}`}
-      style={{ overflow: 'hidden', borderRadius: '25%' }}
+      style={float ? undefined : { overflow: 'hidden', borderRadius: '25%' }}
     />
   );
 }
