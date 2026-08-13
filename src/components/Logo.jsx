@@ -29,7 +29,8 @@ export default function Logo({ size = 'md', className = '' }) {
       fittingType="fit"
       originWidth={LOGO_W}
       originHeight={LOGO_H}
-      className={`${HEIGHTS[size] || HEIGHTS.md} w-auto rounded-[22%] overflow-hidden ${className}`}
+      className={`${HEIGHTS[size] || HEIGHTS.md} w-auto ${className}`}
+      style={{ overflow: 'hidden', borderRadius: '25%' }}
     />
   );
 }
