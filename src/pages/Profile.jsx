@@ -79,7 +79,7 @@ export default function Profile() {
         )}
         <h1 className="font-display text-xl font-semibold mt-3">{user?.username || user?.full_name || 'Student'}</h1>
         <p className="text-xs text-muted-foreground">{user?.email || ''}</p>
-        <span className="pill bg-accent/15 text-accent-foreground mt-2">Piano Student</span>
+        <span className="pill bg-accent/15 text-accent-foreground dark:text-accent mt-2">Piano Student</span>
       </div>
 
       {/* Practice profile */}
