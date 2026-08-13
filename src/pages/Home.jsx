@@ -191,7 +191,7 @@ export default function Home() {
         const dl = daysUntil(e.date);
         return (
           <Link to="/planner" className="card p-4 flex items-center gap-4 active:scale-[0.98] transition bg-gradient-to-br from-accent/10 to-transparent">
-            <span className="grid place-items-center w-12 h-12 rounded-2xl bg-accent/20 text-xl flex-shrink-0">
+            <span className="grid place-items-center w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 text-xl flex-shrink-0">
               {meta.emoji}
             </span>
             <div className="flex-1 min-w-0">
