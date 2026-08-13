@@ -756,7 +756,10 @@ function AddEventModal({ pieces, onClose, onSaved }) {
           <option value="milestone">Milestone</option>
         </select>
       </div>
-      <Input label="Date" value={form.target_date} onChange={(v) => setForm({ ...form, target_date: v })} placeholder="2026-10-15" />
+      <div>
+        <Label>Date</Label>
+        <input type="date" value={form.target_date} onChange={(e) => setForm({ ...form, target_date: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+      </div>
       <PiecePicker pieces={pieces} pieceIds={pieceIds} setPieceIds={setPieceIds} />
       <button onClick={save} disabled={saving} className="btn-primary w-full">
         <Plus className="w-4 h-4" /> {saving ? 'Saving…' : 'Add event'}
