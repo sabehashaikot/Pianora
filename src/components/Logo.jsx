@@ -1,10 +1,11 @@
 import { Image } from '@/components/ui/image';
 
-// The official Pianora logo (piano icon + wordmark on a dark purple field).
+// The official Pianora logo (piano icon + wordmark on a transparent background).
 // Rendered with fittingType="fit" + the native aspect ratio so the full design
-// is always shown without stretching, cropping, or letterboxing.
+// is always shown without stretching, cropping, or letterboxing. The transparent
+// background lets the logo blend naturally into any surface — no square container.
 export const LOGO_URL =
-  'https://media.base44.com/images/public/6a67da2b5917d03bdc3b5fa8/b6449fad3_image.png';
+  'https://media.base44.com/images/public/6a67da2b5917d03bdc3b5fa8/0cdd5b808_generated_image.png';
 
 // Native pixel dimensions — lock the aspect ratio so width always follows height.
 const LOGO_W = 450;
@@ -26,7 +27,7 @@ export default function Logo({ size = 'md', className = '' }) {
       fittingType="fit"
       originWidth={LOGO_W}
       originHeight={LOGO_H}
-      className={`${HEIGHTS[size] || HEIGHTS.md} w-auto rounded-xl ${className}`}
+      className={`${HEIGHTS[size] || HEIGHTS.md} w-auto ${className}`}
     />
   );
 }
