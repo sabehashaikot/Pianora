@@ -7,6 +7,28 @@
 
 import { linkedPieceIds } from './pieceEvent';
 
+// Normalizes any date string to YYYY-MM-DD format. Handles M/D/YY,
+// M/D/YYYY, ISO timestamps, and other formats the Date constructor can parse.
+// This prevents events with non-standard date formats (e.g. "8/23/26" entered
+// via a text input) from being silently filtered out as past events or failing to
+// match the calendar's YYYY-MM-DD date strings.
+function normalizeDate(dateStr) {
+  if (!dateStr) return null;
+  if (/^\d{4}-\d{2}-\d{2}/.test(dateStr)) return dateStr.slice(0, 10);
+  const mdy = dateStr.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if (mdy) {
+    const month = mdy[1].padStart(2, '0');
+    const day = mdy[2].padStart(2, '0');
+    const year = mdy[3].length === 2 ? `20${mdy[3]}` : mdy[3];
+    return `${year}-${month}-${day}`;
+  }
+  const d = new Date(dateStr);
+  if (!isNaN(d.getTime())) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  return dateStr;
+}
+
 // --- Goal profiles -----------------------------------------------------------
 
 export const GOAL_PROFILES = {
@@ -111,6 +133,7 @@ export function getGoalProfile(primaryGoal) {
 
 export function daysUntil(targetDateStr) {
   if (!targetDateStr) return null;
+  targetDateStr = normalizeDate(targetDateStr);
   const now = new Date();
   const todayMid = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
   const [y, m, d] = targetDateStr.split('-').map(Number);
@@ -214,14 +237,14 @@ export function getUpcomingEvents(pieces, goals) {
     // Skip pieces already linked to a named Goal event so we never show a
     // duplicate — the Goal event is the single source of truth for the date.
     if (p.goal && p.goal !== 'Personal Learning' && p.performance_date && !linked.has(p.id)) {
-      events.push({ title: p.title, date: p.performance_date, type: p.goal, sourceId: p.id, sourceType: 'piece', piece_ids: [] });
+      events.push({ title: p.title, date: normalizeDate(p.performance_date), type: p.goal, sourceId: p.id, sourceType: 'piece', piece_ids: [] });
     }
   }
   for (const g of goals || []) {
     if (g.status !== 'completed' && g.target_date) {
       events.push({
         title: g.title,
-        date: g.target_date,
+        date: normalizeDate(g.target_date),
         type: g.type,
         sourceId: g.id,
         sourceType: 'goal',
