@@ -1,4 +1,4 @@
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { Home, CalendarDays, Music2, BarChart3, Heart, UserCircle2 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import Logo from '@/components/Logo';
@@ -15,16 +15,16 @@ const sideNavItems = [
 export default function Layout() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const firstName = (user?.username || user?.full_name || 'Student').split(' ')[0];
 
-  // Clicking an already-active tab resets to the base route, clearing any
-  // search params (modals, task selection) so the view returns to its root.
+  // Tab switches always replace the current history entry so the back stack
+  // doesn't grow with every tab change — matching native bottom-nav behavior
+  // where pressing Back exits the app rather than cycling through old tabs.
+  // When already on the tab, this also clears any search params (modals, task
+  // selection) to reset the view to its root.
   const handleTabClick = (e, to) => {
-    if (location.pathname === to) {
-      e.preventDefault();
-      navigate(to, { replace: true });
-    }
+    e.preventDefault();
+    navigate(to, { replace: true });
   };
 
   return (
