@@ -2,8 +2,9 @@ import { Image } from '@/components/ui/image';
 
 // The official Pianora logo (piano icon + wordmark on a dark purple field).
 // Rendered with fittingType="fit" + the native aspect ratio so the full design
-// is always shown without stretching, cropping, or letterboxing. A soft radius
-// and subtle shadow blend the edges into the surrounding UI so it feels integrated.
+// is always shown without stretching, cropping, or letterboxing. A CSS radial-gradient
+// mask feathers the outer edges to transparent, dissolving the harsh rectangular
+// boundary so the logo blends naturally into any background without being redesigned.
 export const LOGO_URL =
   'https://media.base44.com/images/public/6a67da2b5917d03bdc3b5fa8/b6449fad3_image.png';
 
@@ -27,7 +28,11 @@ export default function Logo({ size = 'md', className = '' }) {
       fittingType="fit"
       originWidth={LOGO_W}
       originHeight={LOGO_H}
-      className={`${HEIGHTS[size] || HEIGHTS.md} w-auto rounded-2xl shadow-[0_4px_24px_-8px_rgba(91,62,140,0.25)] ${className}`}
+      className={`${HEIGHTS[size] || HEIGHTS.md} w-auto rounded-2xl ${className}`}
+      style={{
+        maskImage: 'radial-gradient(ellipse 85% 85% at center, black 60%, transparent 100%)',
+        WebkitMaskImage: 'radial-gradient(ellipse 85% 85% at center, black 60%, transparent 100%)',
+      }}
     />
   );
 }
