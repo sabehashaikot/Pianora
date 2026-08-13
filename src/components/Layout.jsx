@@ -1,7 +1,5 @@
-import { useState, useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Home, CalendarDays, Music2, BarChart3, Heart, UserCircle2, Sun, Moon } from 'lucide-react';
-import { useTheme } from 'next-themes';
+import { Home, CalendarDays, Music2, BarChart3, Heart, UserCircle2 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import Logo from '@/components/Logo';
 import AnimatedOutlet from '@/components/AnimatedOutlet';
@@ -17,9 +15,6 @@ const sideNavItems = [
 export default function Layout() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
   const firstName = (user?.username || user?.full_name || 'Student').split(' ')[0];
 
   return (
@@ -31,15 +26,6 @@ export default function Layout() {
               <Logo size="sm-md" />
             </button>
             <div className="flex items-center gap-2">
-              {mounted && (
-                <button
-                  onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                  className="p-2 rounded-full bg-secondary active:scale-95 transition"
-                  aria-label="Toggle theme"
-                >
-                  {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-                </button>
-              )}
               <button
                 onClick={() => navigate('/profile')}
                 className="flex items-center gap-2 rounded-full bg-secondary pl-1 pr-3 py-1 active:scale-95 transition"

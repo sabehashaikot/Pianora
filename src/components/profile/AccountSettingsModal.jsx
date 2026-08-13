@@ -1,8 +1,14 @@
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Mail, KeyRound, X, ChevronRight } from 'lucide-react';
+import { Mail, KeyRound, X, ChevronRight, Moon, Sun } from 'lucide-react';
+import { useTheme } from 'next-themes';
 
 export default function AccountSettingsModal({ user, onClose }) {
   const navigate = useNavigate();
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const isDark = mounted && theme === 'dark';
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
@@ -23,6 +29,22 @@ export default function AccountSettingsModal({ user, onClose }) {
             <p className="text-sm font-semibold truncate">{user?.email || '—'}</p>
           </div>
         </div>
+
+        <button
+          onClick={() => setTheme(isDark ? 'light' : 'dark')}
+          className="w-full flex items-center gap-3 rounded-2xl border border-border/60 p-3.5 text-left active:scale-[0.98] transition"
+        >
+          <span className="grid place-items-center w-9 h-9 rounded-xl bg-secondary text-primary">
+            {isDark ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+          </span>
+          <div className="flex-1">
+            <p className="text-sm font-semibold">Dark mode</p>
+            <p className="text-xs text-muted-foreground">{isDark ? 'On' : 'Off'}</p>
+          </div>
+          <span className={`relative w-11 h-6 rounded-full transition-colors ${isDark ? 'bg-primary' : 'bg-muted'}`}>
+            <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${isDark ? 'left-[22px]' : 'left-0.5'}`} />
+          </span>
+        </button>
 
         <button onClick={() => { onClose(); navigate('/forgot-password'); }} className="w-full flex items-center gap-3 rounded-2xl border border-border/60 p-3.5 text-left active:scale-[0.98] transition">
           <span className="grid place-items-center w-9 h-9 rounded-xl bg-secondary text-primary">

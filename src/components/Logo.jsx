@@ -31,8 +31,8 @@ export default function Logo({ size = 'md', float = false, className = '' }) {
       fittingType="fit"
       originWidth={LOGO_W}
       originHeight={LOGO_H}
-      className={`${HEIGHTS[size] || HEIGHTS.md} w-auto ${className}`}
-      style={float ? undefined : { overflow: 'hidden', borderRadius: '25%' }}
+      className={`${HEIGHTS[size] || HEIGHTS.md} w-auto logo-crop ${className}`}
+      style={{ overflow: 'hidden', borderRadius: float ? '20%' : '24%' }}
     />
   );
 }
