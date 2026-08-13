@@ -18,6 +18,7 @@ const HEIGHTS = {
   md: 'h-16',   // 64px  — auth cards
   lg: 'h-24',   // 96px
   xl: 'h-36',   // 144px — welcome / onboarding hero
+  '2xl': 'h-40', // 160px — auth screens
 };
 
 export default function Logo({ size = 'md', className = '' }) {
