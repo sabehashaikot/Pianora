@@ -1,9 +1,18 @@
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { NavLink, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Home, CalendarDays, Music2, BarChart3, Heart, UserCircle2, ChevronLeft } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import Logo from '@/components/Logo';
 import AnimatedOutlet from '@/components/AnimatedOutlet';
 import { Image } from '@/components/ui/image';
+
+const ROOT_PATHS = ['/', '/planner', '/progress', '/community', '/profile', '/practice'];
+const ROOT_TITLES = {
+  '/planner': 'Planner',
+  '/progress': 'Progress',
+  '/community': 'Community Corner',
+  '/profile': 'Profile',
+  '/practice': 'Practice Mode',
+};
 
 const sideNavItems = [
   { to: '/', label: 'Home', icon: Home, end: true },
@@ -16,8 +25,11 @@ export default function Layout() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const firstName = (user?.username || user?.full_name || 'Student').split(' ')[0];
   const isHome = location.pathname === '/';
+  const isRoot = ROOT_PATHS.includes(location.pathname);
+  const hideHeader = location.pathname === '/practice' && searchParams.has('task');
 
   // Clicking an already-active tab resets to the base route, clearing any
   // search params (modals, task selection) so the view returns to its root.
@@ -33,12 +45,15 @@ export default function Layout() {
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-md min-h-screen flex flex-col relative">
+        {!hideHeader && (
         <header className="sticky top-0 z-30 backdrop-blur-xl bg-background/80 border-b border-border/50" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="flex items-center justify-between px-5 py-2">
             {isHome ? (
               <button onClick={() => navigate('/')} className="flex items-center">
                 <Logo size="sm-md" />
               </button>
+            ) : isRoot ? (
+              <h1 className="font-display text-lg font-semibold text-foreground">{ROOT_TITLES[location.pathname]}</h1>
             ) : (
               <button
                 onClick={() => navigate(-1)}
@@ -66,6 +81,7 @@ export default function Layout() {
             </div>
           </div>
         </header>
+        )}
 
         <main className="flex-1 px-4 pb-32">
           <AnimatedOutlet />

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { ChevronRight, LogOut, Trash2, Pencil, Settings } from 'lucide-react';
 import PracticeProfileCard from '@/components/PracticeProfileCard';
@@ -12,8 +13,12 @@ export default function Profile() {
   const { refreshUser } = useAuth();
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState(null);
-  const [showEditProfile, setShowEditProfile] = useState(false);
-  const [showAccountSettings, setShowAccountSettings] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const modal = searchParams.get('modal');
+  const showEditProfile = modal === 'editProfile';
+  const showAccountSettings = modal === 'accountSettings';
+  const setShowEditProfile = (v) => v ? setSearchParams({ modal: 'editProfile' }) : setSearchParams({}, { replace: true });
+  const setShowAccountSettings = (v) => v ? setSearchParams({ modal: 'accountSettings' }) : setSearchParams({}, { replace: true });
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
