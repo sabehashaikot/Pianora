@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Music2, ChevronLeft, Sparkles, TrendingUp, ArrowRight, Loader2 } from 'lucide-react';
 import RecordingControls from '@/components/RecordingControls';
@@ -10,6 +10,8 @@ import { BottomSheetSelect } from '@/components/ui/bottom-sheet-select';
 
 export default function Recording() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const taskParam = searchParams.get('task');
   const [pieces, setPieces] = useState([]);
   const [sections, setSections] = useState([]);
   const [pieceId, setPieceId] = useState('');
@@ -42,6 +44,20 @@ export default function Recording() {
   const piece = pieces.find((p) => p.id === pieceId);
   const sectionSections = sections.filter((s) => s.piece_id === pieceId);
   const section = sections.find((s) => s.id === sectionId);
+  const isLockedTask = !!taskParam;
+
+  useEffect(() => {
+    if (!plan || !taskParam) return;
+    const task = (plan.items || []).find((t) => t.persistedId === taskParam);
+    if (task) {
+      setSelectedTask(task);
+      setPieceId(task.piece_id || '');
+      setSectionId(task.section_id || '');
+      setResult(null);
+      setSaved(false);
+      setNotice(null);
+    }
+  }, [plan, taskParam]);
 
   const analyze = async () => {
     if (!blob) return;
@@ -148,7 +164,7 @@ Only when you can clearly hear piano playing, set "audio_detected" to true and g
       </div>
 
       {/* Today's practice tasks */}
-      {todayTasks.length > 0 && (
+      {!isLockedTask && todayTasks.length > 0 && (
         <div className="space-y-2">
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Today's practice tasks</label>
           <div className="space-y-2">
@@ -171,7 +187,18 @@ Only when you can clearly hear piano playing, set "audio_detected" to true and g
         </div>
       )}
 
+      {/* Recording for: specific task (when opened from a task) */}
+      {isLockedTask && selectedTask && (
+        <div className="rounded-2xl bg-primary/10 border border-primary/20 p-4 space-y-1">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Recording for</p>
+          <p className="font-display text-lg font-semibold text-primary">{selectedTask.title}</p>
+          {selectedTask.piece_title && <p className="text-sm text-muted-foreground">{selectedTask.piece_title}</p>}
+          {selectedTask.focus && <p className="text-xs text-muted-foreground">{selectedTask.focus}</p>}
+        </div>
+      )}
+
       {/* Piece selection */}
+      {!isLockedTask && (
       <div className="space-y-3">
         <div>
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Piece</label>
@@ -205,6 +232,7 @@ Only when you can clearly hear piano playing, set "audio_detected" to true and g
           <p className="text-xs text-muted-foreground">Add a piece in the Planner first to get contextual feedback.</p>
         )}
       </div>
+      )}
 
       {(pieceId || selectedTask) && (
         <div className="card">
