@@ -1,4 +1,5 @@
-import { Check, Clock, Music2, GraduationCap, Sparkles, Pencil, Trash2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Check, Clock, Music2, GraduationCap, Sparkles, Pencil, Trash2, Mic } from 'lucide-react';
 import { relativeDay, formatMinutes, priorityStyle } from '@/lib/practiceUtils';
 
 export default function DayPlan({ date, items = [], onToggle, onAdd, onEdit, onDelete }) {
@@ -46,14 +47,16 @@ function EventRow({ item }) {
 }
 
 function ItemRow({ item, onToggle, onEdit, onDelete }) {
+  const navigate = useNavigate();
   const isLesson = item.type === 'lesson';
   const isSugg = item.type === 'suggested';
   const canManage = !!item.persistedId && !isLesson;
 
   return (
-    <div className={`flex items-start gap-3 rounded-2xl border p-3 transition ${
+    <div className={`rounded-2xl border p-3 transition ${
       item.completed ? 'border-primary/30 bg-primary/5' : 'border-border/60'
     }`}>
+      <div className="flex items-start gap-3">
       <button
         disabled={!item.toggleable}
         onClick={() => onToggle?.(item)}
@@ -100,6 +103,15 @@ function ItemRow({ item, onToggle, onEdit, onDelete }) {
           )}
         </div>
       </div>
+      </div>
+      {!isLesson && (
+        <button
+          onClick={() => navigate(`/recording?task=${item.persistedId || item.key}`)}
+          className="mt-2.5 w-full flex items-center justify-center gap-1.5 rounded-xl bg-primary/8 text-primary text-xs font-semibold py-2 active:scale-[0.98] transition"
+        >
+          <Mic className="w-3.5 h-3.5" /> Record & Feedback
+        </button>
+      )}
     </div>
   );
 }

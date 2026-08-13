@@ -48,7 +48,7 @@ export default function Recording() {
 
   useEffect(() => {
     if (!plan || !taskParam) return;
-    const task = (plan.items || []).find((t) => t.persistedId === taskParam);
+    const task = (plan.items || []).find((t) => t.persistedId === taskParam || t.key === taskParam);
     if (task) {
       setSelectedTask(task);
       setPieceId(task.piece_id || '');

@@ -440,7 +440,7 @@ function PracticeWorkspace({ task, onBack, onChanged, navigate }) {
               <p className="text-sm text-foreground/80">{task.focus}</p>
             </div>
           )}
-          <button onClick={() => navigate('/recording')} className="card p-4 flex items-center gap-3 active:scale-[0.98] transition w-full">
+          <button onClick={() => navigate(`/recording?task=${task.persistedId || task.key}`)} className="card p-4 flex items-center gap-3 active:scale-[0.98] transition w-full">
             <span className="grid place-items-center w-11 h-11 rounded-xl bg-primary/10 flex-shrink-0">
               <Mic className="w-5 h-5 text-primary" />
             </span>
