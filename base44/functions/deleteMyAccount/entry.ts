@@ -6,29 +6,25 @@ export default async function(req) {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // Clean up all user-owned data before removing the account.
-    // Each catch is individual so one failure doesn't block the rest.
+    // Clean up all user-owned data. User-scoped calls respect RLS, which
+    // allows each user to delete their own records.
     await Promise.all([
-      base44.asServiceRole.entities.Piece.deleteMany({ created_by_id: user.id }).catch(() => {}),
-      base44.asServiceRole.entities.Section.deleteMany({ created_by_id: user.id }).catch(() => {}),
-      base44.asServiceRole.entities.PracticeTask.deleteMany({ created_by_id: user.id }).catch(() => {}),
-      base44.asServiceRole.entities.Reflection.deleteMany({ created_by_id: user.id }).catch(() => {}),
-      base44.asServiceRole.entities.Recording.deleteMany({ created_by_id: user.id }).catch(() => {}),
-      base44.asServiceRole.entities.Goal.deleteMany({ created_by_id: user.id }).catch(() => {}),
-      base44.asServiceRole.entities.VolunteerLog.deleteMany({ created_by_id: user.id }).catch(() => {}),
-      base44.asServiceRole.entities.CommunityEvent.deleteMany({ created_by_id: user.id }).catch(() => {}),
+      base44.entities.Piece.deleteMany({ created_by_id: user.id }).catch(() => {}),
+      base44.entities.Section.deleteMany({ created_by_id: user.id }).catch(() => {}),
+      base44.entities.PracticeTask.deleteMany({ created_by_id: user.id }).catch(() => {}),
+      base44.entities.Reflection.deleteMany({ created_by_id: user.id }).catch(() => {}),
+      base44.entities.Recording.deleteMany({ created_by_id: user.id }).catch(() => {}),
+      base44.entities.Goal.deleteMany({ created_by_id: user.id }).catch(() => {}),
+      base44.entities.VolunteerLog.deleteMany({ created_by_id: user.id }).catch(() => {}),
+      base44.entities.CommunityEvent.deleteMany({ created_by_id: user.id }).catch(() => {}),
     ]);
 
-    // Reset the User entity (clear profile fields + onboarding flag) WITHOUT
-    // deleting it. The Base44 SDK cannot delete the user's auth identity (login
-    // credentials, OTP state), so deleting the User entity would orphan the auth
-    // identity — the login would still exist but have no User record, causing
-    // "User not found" on any future login or re-registration with that email.
-    // Keeping the User entity linked to the auth identity ensures the user can
-    // always log back in (to a fresh, empty account) or re-register. To fully
-    // remove the login, the user must contact support to delete the auth
-    // identity via Dashboard → Users → Delete.
-    await base44.asServiceRole.entities.User.update(user.id, {
+    // Reset the User entity profile fields via updateMe — the intended API
+    // for updating the current user's profile. The auth identity (login
+    // credentials) is not deleted, so the user can log back in with the same
+    // email to start fresh, or contact support to permanently remove the
+    // login via Dashboard → Users → Delete.
+    await base44.auth.updateMe({
       username: null,
       grade: null,
       years_playing: null,
