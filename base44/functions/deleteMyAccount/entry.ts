@@ -28,10 +28,16 @@ export default async function(req) {
     // always log back in (to a fresh, empty account) or re-register. To fully
     // remove the login, the user must contact support to delete the auth
     // identity via Dashboard → Users → Delete.
-    await base44.asServiceRole.entities.User.updateMany(
-      { id: user.id },
-      { $unset: { username: "", grade: "", years_playing: "", skill_level: "", lesson_day: "", avatar_url: "", onboarding_completed: "" } }
-    );
+    await base44.asServiceRole.entities.User.update(user.id, {
+      username: null,
+      grade: null,
+      years_playing: null,
+      skill_level: null,
+      lesson_day: null,
+      avatar_url: null,
+      onboarding_completed: null,
+      theme: null,
+    });
 
     return Response.json({
       ok: true,
