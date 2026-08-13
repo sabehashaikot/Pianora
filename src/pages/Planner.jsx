@@ -18,6 +18,7 @@ import EditEventModal from '@/components/planner/EditEventModal';
 import PiecePicker from '@/components/planner/PiecePicker';
 import { createEventForPiece, eventPieces } from '@/lib/pieceEvent';
 import { Modal, Label, Input, Textarea } from '@/components/planner/FormPrimitives';
+import { BottomSheetSelect } from '@/components/ui/bottom-sheet-select';
 import { buildWeekPlan } from '@/lib/weekPlan';
 import { seedInitialWeekPlan } from '@/lib/seedInitialPlan';
 import { getPersonalization, getUpcomingEvents, EVENT_META, daysUntil, getEventDayMap, getEventDayMessage } from '@/lib/personalization';
@@ -668,29 +669,45 @@ function AddPieceModal({ isFirstPiece, onClose, onSaved }) {
         <Input label="Key" value={form.key_signature} onChange={(v) => setForm({ ...form, key_signature: v })} placeholder="C# minor" />
         <div>
           <Label>Difficulty</Label>
-          <select value={form.difficulty} onChange={(e) => setForm({ ...form, difficulty: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
-            {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} / 5</option>)}
-          </select>
+          <BottomSheetSelect
+            value={form.difficulty}
+            onChange={(v) => setForm({ ...form, difficulty: v })}
+            options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n} / 5` }))}
+            label="Difficulty"
+            triggerClassName="mt-1"
+          />
         </div>
       </div>
       <div>
         <Label>Status</Label>
-        <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
-          <option value="learning">Learning</option>
-          <option value="in_progress">In Progress</option>
-          <option value="polished">Polished</option>
-          <option value="performance_ready">Recital Ready</option>
-        </select>
+        <BottomSheetSelect
+          value={form.status}
+          onChange={(v) => setForm({ ...form, status: v })}
+          options={[
+            { value: 'learning', label: 'Learning' },
+            { value: 'in_progress', label: 'In Progress' },
+            { value: 'polished', label: 'Polished' },
+            { value: 'performance_ready', label: 'Recital Ready' },
+          ]}
+          label="Status"
+          triggerClassName="mt-1"
+        />
       </div>
       <div>
         <Label>Goal</Label>
-        <select value={form.goal} onChange={(e) => setForm({ ...form, goal: e.target.value, performance_date: e.target.value === 'Personal Learning' ? '' : form.performance_date, event_name: e.target.value === 'Personal Learning' ? '' : form.event_name })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
-          <option value="Personal Learning">Personal Learning</option>
-          <option value="Competition">Competition</option>
-          <option value="Recital">Recital</option>
-          <option value="Piano Exam">Piano Exam</option>
-          <option value="Performance">Performance</option>
-        </select>
+        <BottomSheetSelect
+          value={form.goal}
+          onChange={(v) => setForm({ ...form, goal: v, performance_date: v === 'Personal Learning' ? '' : form.performance_date, event_name: v === 'Personal Learning' ? '' : form.event_name })}
+          options={[
+            { value: 'Personal Learning', label: 'Personal Learning' },
+            { value: 'Competition', label: 'Competition' },
+            { value: 'Recital', label: 'Recital' },
+            { value: 'Piano Exam', label: 'Piano Exam' },
+            { value: 'Performance', label: 'Performance' },
+          ]}
+          label="Goal"
+          triggerClassName="mt-1"
+        />
       </div>
       {form.goal !== 'Personal Learning' && (
         <div className="space-y-3">
@@ -740,17 +757,27 @@ function AddSectionModal({ piece, onClose, onSaved }) {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <Label>Difficulty</Label>
-          <select value={form.difficulty} onChange={(e) => setForm({ ...form, difficulty: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
-            {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} / 5</option>)}
-          </select>
+          <BottomSheetSelect
+            value={form.difficulty}
+            onChange={(v) => setForm({ ...form, difficulty: v })}
+            options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n} / 5` }))}
+            label="Difficulty"
+            triggerClassName="mt-1"
+          />
         </div>
         <div>
           <Label>Priority</Label>
-          <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-          </select>
+          <BottomSheetSelect
+            value={form.priority}
+            onChange={(v) => setForm({ ...form, priority: v })}
+            options={[
+              { value: 'low', label: 'Low' },
+              { value: 'medium', label: 'Medium' },
+              { value: 'high', label: 'High' },
+            ]}
+            label="Priority"
+            triggerClassName="mt-1"
+          />
         </div>
       </div>
       <Textarea label="Teacher notes" value={form.teacher_notes} onChange={(v) => setForm({ ...form, teacher_notes: v })} placeholder="Hands separately first…" />
@@ -835,20 +862,32 @@ function AddTaskModal({ date, pieces, onClose, onSaved }) {
       <Input label="Task" value={form.title} onChange={(v) => setForm({ ...form, title: v })} placeholder="Slow practice, measures 12–16" />
       <div>
         <Label>Piece (optional)</Label>
-        <select value={form.piece_id} onChange={(e) => setForm({ ...form, piece_id: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
-          <option value="">— Technique / other —</option>
-          {pieces.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-        </select>
+        <BottomSheetSelect
+          value={form.piece_id}
+          onChange={(v) => setForm({ ...form, piece_id: v })}
+          options={[
+            { value: '', label: '— Technique / other —' },
+            ...pieces.map((p) => ({ value: p.id, label: p.title })),
+          ]}
+          label="Piece"
+          triggerClassName="mt-1"
+        />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Input label="Minutes" value={form.estimated_minutes} onChange={(v) => setForm({ ...form, estimated_minutes: v })} placeholder="15" />
         <div>
           <Label>Priority</Label>
-          <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-          </select>
+          <BottomSheetSelect
+            value={form.priority}
+            onChange={(v) => setForm({ ...form, priority: v })}
+            options={[
+              { value: 'low', label: 'Low' },
+              { value: 'medium', label: 'Medium' },
+              { value: 'high', label: 'High' },
+            ]}
+            label="Priority"
+            triggerClassName="mt-1"
+          />
         </div>
       </div>
       <button onClick={save} disabled={saving} className="btn-primary w-full">

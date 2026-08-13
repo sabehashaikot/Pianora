@@ -1,4 +1,4 @@
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { Home, CalendarDays, Music2, BarChart3, Heart, UserCircle2 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import Logo from '@/components/Logo';
@@ -15,7 +15,17 @@ const sideNavItems = [
 export default function Layout() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const firstName = (user?.username || user?.full_name || 'Student').split(' ')[0];
+
+  // Clicking an already-active tab resets to the base route, clearing any
+  // search params (modals, task selection) so the view returns to its root.
+  const handleTabClick = (e, to) => {
+    if (location.pathname === to) {
+      e.preventDefault();
+      navigate(to, { replace: true });
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -54,6 +64,7 @@ export default function Layout() {
                 key={to}
                 to={to}
                 end={end}
+                onClick={(e) => handleTabClick(e, to)}
                 className={({ isActive }) =>
                   `flex flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1 flex-1 transition ${
                     isActive ? 'text-primary' : 'text-muted-foreground'
@@ -79,6 +90,7 @@ export default function Layout() {
                 key={to}
                 to={to}
                 end={end}
+                onClick={(e) => handleTabClick(e, to)}
                 className={({ isActive }) =>
                   `flex flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1 flex-1 transition ${
                     isActive ? 'text-primary' : 'text-muted-foreground'
@@ -100,6 +112,7 @@ export default function Layout() {
             <NavLink
               to="/practice"
               aria-label="Practice"
+              onClick={(e) => handleTabClick(e, '/practice')}
               className="absolute left-1/2 -translate-x-1/2 -top-5 flex flex-col items-center"
             >
               {({ isActive }) => (

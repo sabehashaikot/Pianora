@@ -162,7 +162,7 @@ export default function Register() {
 
   if (!sessionReady) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
       </div>
     );
