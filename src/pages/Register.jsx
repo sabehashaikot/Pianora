@@ -12,7 +12,6 @@ const DAILY_PRACTICE_OPTIONS = ["15 minutes", "30 minutes", "45 minutes", "60 mi
 const PRIMARY_GOAL_OPTIONS = [
   "Prepare for a Competition",
   "Prepare for a Recital",
-  "Prepare for a Piano Exam",
   "Improve Technique",
   "Build a Consistent Practice Habit",
   "Learn Piano for Fun",
