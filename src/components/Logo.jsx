@@ -15,7 +15,7 @@ const LOGO_H = 419;
 // Height-based sizes — width is derived from the logo's native aspect ratio.
 const HEIGHTS = {
   sm: 'h-9',    // 36px  — header / top bar
-  'sm-md': 'h-20', // 80px  — header (medium)
+  'sm-md': 'h-24', // 96px  — header (medium)
   md: 'h-16',   // 64px  — auth cards
   lg: 'h-24',   // 96px
   xl: 'h-36',   // 144px — welcome / onboarding hero
