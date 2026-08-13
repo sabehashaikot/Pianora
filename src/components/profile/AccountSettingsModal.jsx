@@ -2,13 +2,25 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mail, KeyRound, X, ChevronRight, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function AccountSettingsModal({ user, onClose }) {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
+  const { refreshUser } = useAuth();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const isDark = mounted && theme === 'dark';
+
+  const toggleTheme = async () => {
+    const newTheme = isDark ? 'light' : 'dark';
+    setTheme(newTheme);
+    try {
+      await base44.auth.updateMe({ theme: newTheme });
+      refreshUser();
+    } catch {}
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
@@ -31,7 +43,7 @@ export default function AccountSettingsModal({ user, onClose }) {
         </div>
 
         <button
-          onClick={() => setTheme(isDark ? 'light' : 'dark')}
+          onClick={toggleTheme}
           className="w-full flex items-center gap-3 rounded-2xl border border-border/60 p-3.5 text-left active:scale-[0.98] transition"
         >
           <span className="grid place-items-center w-9 h-9 rounded-xl bg-secondary text-primary">

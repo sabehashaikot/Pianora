@@ -5,6 +5,7 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider } from '@/lib/AuthContext';
 import ScrollToTop from './components/ScrollToTop';
+import ThemeSync from '@/components/ThemeSync';
 import ProtectedGate from '@/components/ProtectedGate';
 import Layout from '@/components/Layout';
 import Home from '@/pages/Home';
@@ -24,6 +25,7 @@ import Welcome from '@/pages/Welcome';
 function App() {
   return (
     <AuthProvider>
+      <ThemeSync />
       <QueryClientProvider client={queryClientInstance}>
         <Router>
           <ScrollToTop />
