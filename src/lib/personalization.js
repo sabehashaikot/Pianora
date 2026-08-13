@@ -210,7 +210,7 @@ export function getEventDayMessage(eventType) {
   const t = (eventType || '').toLowerCase();
   const messages = {
     recital: {
-      emoji: '🎹',
+      emoji: '🎵',
       title: 'Today is your recital!',
       message: "Good luck! Trust your preparation, stay confident, and enjoy performing! You've got this! 💜",
     },
