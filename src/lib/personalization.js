@@ -167,14 +167,12 @@ export function getNearestEvent(goals) {
 export const EVENT_META = {
   Competition: { emoji: '🏆', label: 'Competition' },
   Recital: { emoji: '🎵', label: 'Recital' },
-  'Piano Exam': { emoji: '📝', label: 'Piano Exam' },
   Performance: { emoji: '🎤', label: 'Performance' },
   'Personal Learning': { emoji: '🎼', label: 'Personal Learning' },
   competition: { emoji: '🏆', label: 'Competition' },
   recital: { emoji: '🎵', label: 'Recital' },
   audition: { emoji: '📝', label: 'Audition' },
   milestone: { emoji: '🎯', label: 'Milestone' },
-  exam: { emoji: '📝', label: 'Piano Exam' },
   performance: { emoji: '🎤', label: 'Performance' },
 };
 
@@ -187,7 +185,6 @@ export function getEventDayMap(pieces, goals) {
   const add = (date, type) => {
     if (!date) return;
     let t = (type || '').toLowerCase();
-    if (t === 'piano exam') t = 'exam';
     if (t && t !== 'personal learning') {
       map[date] = t;
     }
@@ -218,11 +215,6 @@ export function getEventDayMessage(eventType) {
       emoji: '🏆',
       title: 'Today is your competition!',
       message: 'Good luck! Stay focused, trust your preparation, and do your best! 🎹',
-    },
-    exam: {
-      emoji: '📝',
-      title: 'Today is your exam!',
-      message: "Good luck! Trust your preparation and play with confidence. You've got this! 💜",
     },
     performance: {
       emoji: '🎤',

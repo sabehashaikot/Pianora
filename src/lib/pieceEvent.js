@@ -2,7 +2,7 @@ import { base44 } from '@/api/base44Client';
 
 // Piece.goal values that represent a performance/competition a piece is being
 // prepared for (anything other than Personal Learning).
-export const PERFORMANCE_GOALS = ['Competition', 'Recital', 'Piano Exam', 'Performance'];
+export const PERFORMANCE_GOALS = ['Competition', 'Recital', 'Performance'];
 
 export function isPerformanceGoal(goal) {
   return PERFORMANCE_GOALS.includes(goal);
@@ -12,7 +12,6 @@ export function isPerformanceGoal(goal) {
 export const PIECE_GOAL_TO_EVENT_TYPE = {
   Competition: 'competition',
   Recital: 'recital',
-  'Piano Exam': 'exam',
   Performance: 'performance',
 };
 

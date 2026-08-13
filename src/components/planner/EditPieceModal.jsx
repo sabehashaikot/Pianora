@@ -68,7 +68,6 @@ export default function EditPieceModal({ piece, goals, onClose, onSaved }) {
           <option value="Personal Learning">Personal Learning</option>
           <option value="Competition">Competition</option>
           <option value="Recital">Recital</option>
-          <option value="Piano Exam">Piano Exam</option>
           <option value="Performance">Performance</option>
         </select>
       </div>

@@ -4,7 +4,7 @@ import { Plus, X, Music2, Loader2 } from 'lucide-react';
 import { todayDateStr } from '@/lib/practiceUtils';
 import { createEventForPiece } from '@/lib/pieceEvent';
 
-const GOAL_OPTIONS = ['Personal Learning', 'Competition', 'Recital', 'Piano Exam', 'Performance'];
+const GOAL_OPTIONS = ['Personal Learning', 'Competition', 'Recital', 'Performance'];
 
 const EMPTY_SECTION = { name: '', focus: '', difficulty: 2 };
 

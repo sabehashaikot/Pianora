@@ -44,7 +44,6 @@
       "enum": [
         "Competition",
         "Recital",
-        "Piano Exam",
         "Performance",
         "Personal Learning"
       ],

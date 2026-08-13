@@ -6,7 +6,6 @@ import PiecePicker from './PiecePicker';
 const PIECE_GOAL_MAP = {
   Competition: 'competition',
   Recital: 'recital',
-  'Piano Exam': 'exam',
   Performance: 'performance',
   'Personal Learning': 'milestone',
 };
@@ -14,7 +13,6 @@ const PIECE_GOAL_MAP = {
 const TYPE_TO_PIECE_GOAL = {
   recital: 'Recital',
   competition: 'Competition',
-  exam: 'Piano Exam',
   performance: 'Performance',
   audition: 'Personal Learning',
   milestone: 'Personal Learning',
@@ -74,7 +72,6 @@ export default function EditEventModal({ event, pieces, onClose, onSaved }) {
         <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
           <option value="recital">Recital</option>
           <option value="competition">Competition</option>
-          <option value="exam">Piano Exam</option>
           <option value="performance">Performance</option>
           <option value="audition">Audition</option>
           <option value="milestone">Milestone</option>

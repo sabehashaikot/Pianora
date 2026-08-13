@@ -12,7 +12,6 @@
         "competition",
         "audition",
         "milestone",
-        "exam",
         "performance"
       ],
       "default": "recital"
