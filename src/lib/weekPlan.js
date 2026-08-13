@@ -204,11 +204,13 @@ const MINUTES_MAP = {
  * section is actually practiced. The plan is recomputed on every page load
  * so any change reshapes it instantly.
  */
-export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization, recordings, accountCreatedDate, eventDates) {
-  // Cover 14 days (current + next week) so the next practice day is always
+export function buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization, recordings, accountCreatedDate, eventDates, numDays = 14) {
+  // Cover 14 days (current + next week) by default so the next practice day is always
   // in the plan, even when it falls in the following week (e.g., student
   // practices Mon/Wed/Fri and today is Friday — next practice is next Monday).
-  const days = Array.from({ length: 14 }, (_, i) => addDays(weekStart, i));
+  // The Planner passes a larger numDays when the user navigates to a future week so
+  // event days and the adaptive schedule are available for any visible week.
+  const days = Array.from({ length: numDays }, (_, i) => addDays(weekStart, i));
   const practiceSet = Array.isArray(practiceDays) && practiceDays.length ? new Set(practiceDays) : null;
   const baseBudget = MINUTES_MAP[dailyMinutes] || 30;
   const todayStr = todayDateStr();

@@ -51,6 +51,11 @@ export default function Planner() {
   const weekStart = addDays(today, -new Date(ty, tm - 1, tdd).getDay());
   const [selectedDay, setSelectedDay] = useState(today);
   const [visibleWeekStart, setVisibleWeekStart] = useState(weekStart);
+  // The plan must cover the visible week, not just the current week. When the user
+  // navigates forward/backward, we extend the plan range so event days and the
+  // adaptive schedule are available for any visible date.
+  const planStart = visibleWeekStart < weekStart ? visibleWeekStart : weekStart;
+  const planDays = 14 + Math.abs(Math.round((new Date(visibleWeekStart + 'T00:00:00') - new Date(weekStart + 'T00:00:00')) / 86400000));
 
   const load = async () => {
     const [p, s, t, r, g, e, recs] = await Promise.all([
@@ -95,11 +100,11 @@ export default function Planner() {
   // Smart week plan: seeds every day from lesson notes + lesson day, adapts to practice.
   // Days before the account was created stay empty (no generated plan).
   const eventDates = getEventDayMap(pieces, goals);
-  const weekPlan = buildWeekPlan(weekStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization, recordings, userProfile?.created_date || null, eventDates);
+  const weekPlan = buildWeekPlan(planStart, pieces, sections, tasks, reflections, lessonDay, practiceDays, dailyMinutes, personalization, recordings, userProfile?.created_date || null, eventDates, planDays);
 
   const dayInfo = {};
-  for (let i = 0; i < 14; i++) {
-    const d = addDays(weekStart, i);
+  for (let i = 0; i < planDays; i++) {
+    const d = addDays(planStart, i);
     const p = weekPlan[d] || { items: [], isLesson: false };
     const persisted = tasks.filter((t) => (t.assigned_date || '').slice(0, 10) === d);
     const persistedDone = persisted.filter((t) => t.completed).length;
