@@ -178,16 +178,17 @@ export const EVENT_META = {
   performance: { emoji: '🎤', label: 'Performance' },
 };
 
-// Returns a map of { [isoDate]: 'recital' | 'competition' } for all recital and
-// competition event dates (from pieces and goals). Used to mark those days as
-// non-practice event days in the planner — no tasks are generated, and an
-// encouraging message is shown instead.
+// Returns a map of { [isoDate]: eventType } for ALL event dates (recital,
+// competition, exam, performance, audition, milestone) from pieces and goals.
+// Used to mark those days as non-practice event days in the planner — no tasks
+// are generated, and an encouraging message is shown instead.
 export function getEventDayMap(pieces, goals) {
   const map = {};
   const add = (date, type) => {
     if (!date) return;
-    const t = (type || '').toLowerCase();
-    if (t === 'recital' || t === 'competition') {
+    let t = (type || '').toLowerCase();
+    if (t === 'piano exam') t = 'exam';
+    if (t && t !== 'personal learning') {
       map[date] = t;
     }
   };
@@ -200,6 +201,50 @@ export function getEventDayMap(pieces, goals) {
     if (g.target_date) add(g.target_date, g.type);
   }
   return map;
+}
+
+// Returns the emoji, title, and encouraging message for an event day, keyed by
+// event type. Used by the calendar, DayPlan, Home, and Practice Mode so every
+// event type gets a tailored message.
+export function getEventDayMessage(eventType) {
+  const t = (eventType || '').toLowerCase();
+  const messages = {
+    recital: {
+      emoji: '🎹',
+      title: 'Today is your recital!',
+      message: "Good luck! Trust your preparation, stay confident, and enjoy performing! You've got this! 💜",
+    },
+    competition: {
+      emoji: '🏆',
+      title: 'Today is your competition!',
+      message: 'Good luck! Stay focused, trust your preparation, and do your best! 🎹',
+    },
+    exam: {
+      emoji: '📝',
+      title: 'Today is your exam!',
+      message: "Good luck! Trust your preparation and play with confidence. You've got this! 💜",
+    },
+    performance: {
+      emoji: '🎤',
+      title: 'Today is your performance!',
+      message: "Good luck! Trust your preparation, stay confident, and enjoy performing! You've got this! 💜",
+    },
+    audition: {
+      emoji: '🎵',
+      title: 'Today is your audition!',
+      message: 'Good luck! Stay focused, trust your preparation, and show them your best! 🎹',
+    },
+    milestone: {
+      emoji: '🎯',
+      title: 'Today is your milestone!',
+      message: 'Congratulations on reaching this milestone! Keep up the great work! 💜',
+    },
+  };
+  return messages[t] || {
+    emoji: '🎯',
+    title: 'Today is your event!',
+    message: 'Good luck! Trust your preparation and enjoy the moment! 💜',
+  };
 }
 
 // Builds a sorted list of upcoming events from pieces (which store their own

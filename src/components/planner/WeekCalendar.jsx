@@ -1,4 +1,5 @@
 import { addDays, todayDateStr, formatDate } from '@/lib/practiceUtils';
+import { getEventDayMessage } from '@/lib/personalization';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -48,7 +49,8 @@ export default function WeekCalendar({ weekStart, selected, onSelect, dayInfo = 
           const practiced = info.practiced;
           const hasTasks = info.total > 0;
           const allDone = hasTasks && info.completed === info.total;
-          const hasEvent = !!(eventDays && eventDays.has(iso));
+          const eventType = eventDays?.[iso];
+          const hasEvent = !!eventType;
 
           const dotColor = isLesson
             ? 'bg-primary'
@@ -74,10 +76,11 @@ export default function WeekCalendar({ weekStart, selected, onSelect, dayInfo = 
                 {isLesson && !isSel ? 'Lesson' : dow}
               </span>
               <span className="text-lg font-display font-semibold leading-none">{num}</span>
-              <div className="flex items-center gap-0.5">
+              {hasEvent ? (
+                <span className="text-sm leading-none">{getEventDayMessage(eventType).emoji}</span>
+              ) : (
                 <span className={`w-1.5 h-1.5 rounded-full ${dotColor} ${isToday && !isSel && !isLesson ? 'ring-2 ring-accent/40' : ''}`} />
-                {hasEvent && <span className={`w-1 h-1 rounded-full ${isSel ? 'bg-amber-300' : 'bg-amber-500'}`} />}
-              </div>
+              )}
             </button>
           );
         })}

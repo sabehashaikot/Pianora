@@ -36,10 +36,9 @@ export default function DayPlan({ date, items = [], onToggle, onAdd, onEdit, onD
 }
 
 function EventRow({ item }) {
-  const isCompetition = item.eventType === 'competition';
   return (
     <div className="rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/8 to-transparent p-5 text-center">
-      <div className="text-4xl mb-2">{isCompetition ? '🏆' : '🎹'}</div>
+      <div className="text-4xl mb-2">{item.emoji}</div>
       <p className="font-display text-lg font-semibold text-primary">{item.title}</p>
       <p className="text-sm text-foreground/80 mt-2 leading-relaxed">{item.message}</p>
     </div>

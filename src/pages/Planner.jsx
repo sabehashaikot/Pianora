@@ -19,7 +19,7 @@ import { createEventForPiece, eventPieces } from '@/lib/pieceEvent';
 import { Modal, Label, Input, Textarea } from '@/components/planner/FormPrimitives';
 import { buildWeekPlan } from '@/lib/weekPlan';
 import { seedInitialWeekPlan } from '@/lib/seedInitialPlan';
-import { getPersonalization, getUpcomingEvents, EVENT_META, daysUntil, getEventDayMap } from '@/lib/personalization';
+import { getPersonalization, getUpcomingEvents, EVENT_META, daysUntil, getEventDayMap, getEventDayMessage } from '@/lib/personalization';
 
 const PIECE_TINTS = ['bg-violet-100 text-violet-700', 'bg-orange-100 text-orange-700', 'bg-teal-100 text-teal-700'];
 
@@ -120,15 +120,14 @@ export default function Planner() {
 
   const dayItems = [];
   if (selPlan.isEvent) {
-    const isCompetition = selPlan.eventType === 'competition';
+    const ev = getEventDayMessage(selPlan.eventType);
     dayItems.push({
       key: 'event',
       type: 'event',
       eventType: selPlan.eventType,
-      title: isCompetition ? 'Today is your competition!' : 'Today is your recital!',
-      message: isCompetition
-        ? 'Good luck! Trust your preparation, stay focused, and do your best. Remember to enjoy the music and be proud of your work! 🎹'
-        : "Good luck! You've worked hard to prepare for this moment. Trust your preparation, stay confident, and enjoy your performance! You've got this! 💜",
+      emoji: ev.emoji,
+      title: ev.title,
+      message: ev.message,
       completed: isPast,
       toggleable: false,
     });
@@ -261,7 +260,7 @@ export default function Planner() {
   };
 
   const upcomingEvents = getUpcomingEvents(pieces, goals);
-  const eventDays = new Set(upcomingEvents.map((e) => e.date));
+  const eventDays = eventDates;
 
   return (
     <div className="space-y-5 pt-2 animate-in">
