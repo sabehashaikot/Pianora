@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Modal, Label, Input, Textarea } from './FormPrimitives';
 import { syncEventForPiece } from '@/lib/pieceEvent';
+import { BottomSheetSelect } from '@/components/ui/bottom-sheet-select';
 
 export default function EditPieceModal({ piece, goals, onClose, onSaved }) {
   const linkedGoal = (goals || []).find(
@@ -48,28 +49,41 @@ export default function EditPieceModal({ piece, goals, onClose, onSaved }) {
         <Input label="Key" value={form.key_signature} onChange={(v) => setForm({ ...form, key_signature: v })} placeholder="C# minor" />
         <div>
           <Label>Difficulty</Label>
-          <select value={form.difficulty} onChange={(e) => setForm({ ...form, difficulty: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
-            {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} / 5</option>)}
-          </select>
+          <BottomSheetSelect
+            value={form.difficulty}
+            onChange={(v) => setForm({ ...form, difficulty: v })}
+            options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n} / 5` }))}
+            label="Difficulty"
+          />
         </div>
       </div>
       <div>
         <Label>Status</Label>
-        <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
-          <option value="learning">Learning</option>
-          <option value="in_progress">In Progress</option>
-          <option value="polished">Polished</option>
-          <option value="performance_ready">Recital Ready</option>
-        </select>
+        <BottomSheetSelect
+          value={form.status}
+          onChange={(v) => setForm({ ...form, status: v })}
+          options={[
+            { value: 'learning', label: 'Learning' },
+            { value: 'in_progress', label: 'In Progress' },
+            { value: 'polished', label: 'Polished' },
+            { value: 'performance_ready', label: 'Recital Ready' },
+          ]}
+          label="Status"
+        />
       </div>
       <div>
         <Label>Goal</Label>
-        <select value={form.goal} onChange={(e) => setForm({ ...form, goal: e.target.value, performance_date: e.target.value === 'Personal Learning' ? '' : form.performance_date })} className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm">
-          <option value="Personal Learning">Personal Learning</option>
-          <option value="Competition">Competition</option>
-          <option value="Recital">Recital</option>
-          <option value="Performance">Performance</option>
-        </select>
+        <BottomSheetSelect
+          value={form.goal}
+          onChange={(v) => setForm({ ...form, goal: v, performance_date: v === 'Personal Learning' ? '' : form.performance_date })}
+          options={[
+            { value: 'Personal Learning', label: 'Personal Learning' },
+            { value: 'Competition', label: 'Competition' },
+            { value: 'Recital', label: 'Recital' },
+            { value: 'Performance', label: 'Performance' },
+          ]}
+          label="Goal"
+        />
       </div>
       {form.goal === 'Recital' || form.goal === 'Competition' ? (
         <div className="space-y-3">

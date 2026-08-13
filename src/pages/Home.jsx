@@ -8,6 +8,7 @@ import {
 import { getPersonalization, getUpcomingEvents, EVENT_META, daysUntil } from '@/lib/personalization';
 import { loadPracticeData, buildTodayPlan } from '@/lib/adaptivePlan';
 import EventDayCard from '@/components/EventDayCard';
+import PullToRefresh from '@/components/PullToRefresh';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -20,17 +21,19 @@ export default function Home() {
   const [user, setUser] = useState(null);
   const [setupDismissed, setSetupDismissed] = useState(false);
 
+  const loadData = async () => {
+    const data = await loadPracticeData();
+    setPieces(data.pieces);
+    setGoals(data.goals);
+    setReflections(data.reflections);
+    setRecordings(data.recordings);
+    setUser(data.profile);
+    setTodayPlan(buildTodayPlan(data));
+    setLoading(false);
+  };
+
   useEffect(() => {
-    (async () => {
-      const data = await loadPracticeData();
-      setPieces(data.pieces);
-      setGoals(data.goals);
-      setReflections(data.reflections);
-      setRecordings(data.recordings);
-      setUser(data.profile);
-      setTodayPlan(buildTodayPlan(data));
-      setLoading(false);
-    })();
+    loadData();
   }, []);
 
   const streak = calculateStreak(reflections.map((r) => r.practice_date));
@@ -48,6 +51,7 @@ export default function Home() {
   const showSetup = isEmpty && !setupDismissed;
 
   return (
+    <PullToRefresh onRefresh={loadData}>
     <div className="space-y-6 pt-2 animate-in">
       <section>
         {showSetup ? (
@@ -206,6 +210,7 @@ export default function Home() {
         );
       })()}
     </div>
+    </PullToRefresh>
   );
 }
 

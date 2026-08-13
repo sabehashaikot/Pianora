@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { GraduationCap, Clock, Trophy, Calendar, Target, Pencil, Check, Loader2 } from 'lucide-react';
+import { BottomSheetSelect } from '@/components/ui/bottom-sheet-select';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -110,9 +111,13 @@ export default function PracticeProfileCard({ user, onUpdated }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Grade</label>
-              <select value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-3 py-2.5 text-sm">
-                {[6, 7, 8, 9, 10, 11, 12].map((g) => <option key={g} value={g}>Grade {g}</option>)}
-              </select>
+              <BottomSheetSelect
+                value={form.grade}
+                onChange={(v) => setForm({ ...form, grade: v })}
+                options={[6, 7, 8, 9, 10, 11, 12].map((g) => ({ value: g, label: `Grade ${g}` }))}
+                label="Grade"
+                triggerClassName="px-3"
+              />
             </div>
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Years playing</label>
@@ -122,26 +127,35 @@ export default function PracticeProfileCard({ user, onUpdated }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Skill level</label>
-              <select value={form.skill_level} onChange={(e) => setForm({ ...form, skill_level: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-3 py-2.5 text-sm">
-                <option>Beginner</option>
-                <option>Intermediate</option>
-                <option>Advanced</option>
-              </select>
+              <BottomSheetSelect
+                value={form.skill_level}
+                onChange={(v) => setForm({ ...form, skill_level: v })}
+                options={[
+                  { value: 'Beginner', label: 'Beginner' },
+                  { value: 'Intermediate', label: 'Intermediate' },
+                  { value: 'Advanced', label: 'Advanced' },
+                ]}
+                label="Skill level"
+              />
             </div>
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Lesson day</label>
-              <select value={form.lesson_day} onChange={(e) => setForm({ ...form, lesson_day: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-3 py-2.5 text-sm">
-                <option value="">No lesson day</option>
-                {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
-              </select>
+              <BottomSheetSelect
+                value={form.lesson_day}
+                onChange={(v) => setForm({ ...form, lesson_day: v })}
+                options={[{ value: '', label: 'No lesson day' }, ...DAYS.map((d) => ({ value: d, label: d }))]}
+                label="Lesson day"
+              />
             </div>
           </div>
           <div>
             <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Primary goal</label>
-            <select value={form.primary_goal} onChange={(e) => setForm({ ...form, primary_goal: e.target.value })} className="mt-1 w-full rounded-2xl border border-input bg-background px-3 py-2.5 text-sm">
-              <option value="">Not set</option>
-              {GOAL_OPTIONS.map((g) => <option key={g} value={g}>{g}</option>)}
-            </select>
+            <BottomSheetSelect
+              value={form.primary_goal}
+              onChange={(v) => setForm({ ...form, primary_goal: v })}
+              options={[{ value: '', label: 'Not set' }, ...GOAL_OPTIONS.map((g) => ({ value: g, label: g }))]}
+              label="Primary goal"
+            />
           </div>
         </div>
       )}

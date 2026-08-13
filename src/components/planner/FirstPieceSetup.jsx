@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { Plus, X, Music2, Loader2 } from 'lucide-react';
 import { todayDateStr } from '@/lib/practiceUtils';
 import { createEventForPiece } from '@/lib/pieceEvent';
+import { BottomSheetSelect } from '@/components/ui/bottom-sheet-select';
 
 const GOAL_OPTIONS = ['Personal Learning', 'Competition', 'Recital', 'Performance'];
 
@@ -120,27 +121,21 @@ export default function FirstPieceSetup({ onClose, onSaved }) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Difficulty</label>
-                  <select
+                  <BottomSheetSelect
                     value={piece.difficulty}
-                    onChange={(e) => updatePiece('difficulty', e.target.value)}
-                    className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm"
-                  >
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <option key={n} value={n}>{n} / 5</option>
-                    ))}
-                  </select>
+                    onChange={(v) => updatePiece('difficulty', v)}
+                    options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n} / 5` }))}
+                    label="Difficulty"
+                  />
                 </div>
                 <div>
                   <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Goal</label>
-                  <select
+                  <BottomSheetSelect
                     value={piece.goal}
-                    onChange={(e) => updatePiece('goal', e.target.value)}
-                    className="mt-1 w-full rounded-2xl border border-input bg-background px-4 py-2.5 text-sm"
-                  >
-                    {GOAL_OPTIONS.map((g) => (
-                      <option key={g} value={g}>{g}</option>
-                    ))}
-                  </select>
+                    onChange={(v) => updatePiece('goal', v)}
+                    options={GOAL_OPTIONS.map((g) => ({ value: g, label: g }))}
+                    label="Goal"
+                  />
                 </div>
               </div>
               {piece.goal !== 'Personal Learning' && (
@@ -213,15 +208,13 @@ export default function FirstPieceSetup({ onClose, onSaved }) {
                   />
                   <div>
                     <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Difficulty</label>
-                    <select
+                    <BottomSheetSelect
                       value={s.difficulty}
-                      onChange={(e) => updateSection(idx, 'difficulty', e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm"
-                    >
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <option key={n} value={n}>{n} / 5</option>
-                      ))}
-                    </select>
+                      onChange={(v) => updateSection(idx, 'difficulty', v)}
+                      options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n} / 5` }))}
+                      label="Difficulty"
+                      triggerClassName="rounded-xl px-3 py-2"
+                    />
                   </div>
                 </div>
               ))}

@@ -1,7 +1,10 @@
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
-import { Home, CalendarDays, Music2, BarChart3, Heart, UserCircle2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { Home, CalendarDays, Music2, BarChart3, Heart, UserCircle2, Sun, Moon } from 'lucide-react';
+import { useTheme } from 'next-themes';
 import { useAuth } from '@/lib/AuthContext';
 import Logo from '@/components/Logo';
+import AnimatedOutlet from '@/components/AnimatedOutlet';
 import { Image } from '@/components/ui/image';
 
 const sideNavItems = [
@@ -14,20 +17,33 @@ const sideNavItems = [
 export default function Layout() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const firstName = (user?.username || user?.full_name || 'Student').split(' ')[0];
 
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-md min-h-screen flex flex-col relative">
-        <header className="sticky top-0 z-30 backdrop-blur-xl bg-background/80 border-b border-border/50">
+        <header className="sticky top-0 z-30 backdrop-blur-xl bg-background/80 border-b border-border/50" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="flex items-center justify-between px-5 py-2">
             <button onClick={() => navigate('/')} className="flex items-center">
               <Logo size="sm-md" />
             </button>
-            <button
-              onClick={() => navigate('/profile')}
-              className="flex items-center gap-2 rounded-full bg-secondary pl-1 pr-3 py-1 active:scale-95 transition"
-            >
+            <div className="flex items-center gap-2">
+              {mounted && (
+                <button
+                  onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                  className="p-2 rounded-full bg-secondary active:scale-95 transition"
+                  aria-label="Toggle theme"
+                >
+                  {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                </button>
+              )}
+              <button
+                onClick={() => navigate('/profile')}
+                className="flex items-center gap-2 rounded-full bg-secondary pl-1 pr-3 py-1 active:scale-95 transition"
+              >
               {user?.avatar_url ? (
                 <Image src={user.avatar_url} alt="" className="w-7 h-7 rounded-full overflow-hidden" fittingType="fill" />
               ) : (
@@ -37,14 +53,15 @@ export default function Layout() {
               )}
               <span className="text-sm font-semibold text-secondary-foreground max-w-[80px] truncate">{firstName}</span>
             </button>
+            </div>
           </div>
         </header>
 
         <main className="flex-1 px-4 pb-32">
-          <Outlet />
+          <AnimatedOutlet />
         </main>
 
-        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 px-4 pb-4">
+        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 px-4" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 1rem)' }}>
           <div className="relative flex items-center justify-between gap-1 rounded-3xl border border-border/60 bg-card/90 backdrop-blur-xl shadow-[0_-4px_30px_-10px_rgba(91,62,140,0.25)] px-2 pt-2 pb-2">
             {sideNavItems.slice(0, 2).map(({ to, label, icon: Icon, end }) => (
               <NavLink

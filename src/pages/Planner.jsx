@@ -20,6 +20,7 @@ import { Modal, Label, Input, Textarea } from '@/components/planner/FormPrimitiv
 import { buildWeekPlan } from '@/lib/weekPlan';
 import { seedInitialWeekPlan } from '@/lib/seedInitialPlan';
 import { getPersonalization, getUpcomingEvents, EVENT_META, daysUntil, getEventDayMap, getEventDayMessage } from '@/lib/personalization';
+import PullToRefresh from '@/components/PullToRefresh';
 
 const PIECE_TINTS = ['bg-violet-100 text-violet-700', 'bg-orange-100 text-orange-700', 'bg-teal-100 text-teal-700'];
 
@@ -268,6 +269,7 @@ export default function Planner() {
   const eventDays = eventDates;
 
   return (
+    <PullToRefresh onRefresh={load}>
     <div className="space-y-5 pt-2 animate-in">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -532,6 +534,7 @@ export default function Planner() {
         </div>
       )}
     </div>
+    </PullToRefresh>
   );
 }
 

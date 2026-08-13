@@ -31,6 +31,35 @@
     --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 
+  .dark {
+    --background: 266 30% 9%;
+    --foreground: 40 25% 92%;
+    --card: 266 25% 13%;
+    --card-foreground: 40 25% 92%;
+    --popover: 266 25% 13%;
+    --popover-foreground: 40 25% 92%;
+    --primary: 266 45% 68%;
+    --primary-foreground: 266 30% 10%;
+    --secondary: 266 20% 20%;
+    --secondary-foreground: 40 25% 90%;
+    --muted: 266 18% 18%;
+    --muted-foreground: 40 10% 65%;
+    --accent: 38 60% 55%;
+    --accent-foreground: 266 30% 10%;
+    --destructive: 0 60% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 266 20% 22%;
+    --input: 266 20% 22%;
+    --ring: 266 45% 68%;
+    --success: 152 30% 45%;
+    color-scheme: dark;
+  }
+
+  html {
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   * {
     @apply border-border outline-ring/50;
   }
@@ -39,6 +68,13 @@
     @apply bg-background text-foreground;
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  p, input, textarea, select, [contenteditable], .selectable {
+    user-select: text;
+    -webkit-user-select: text;
   }
 
   h1, h2, h3, .font-display {
