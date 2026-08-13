@@ -21,7 +21,7 @@ export default function Layout() {
         <header className="sticky top-0 z-30 backdrop-blur-xl bg-background/80 border-b border-border/50">
           <div className="flex items-center justify-between px-5 py-3.5">
             <button onClick={() => navigate('/')} className="flex items-center">
-              <Logo size="sm" />
+              <Logo size="sm-md" />
             </button>
             <button
               onClick={() => navigate('/profile')}
