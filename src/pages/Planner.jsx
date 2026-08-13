@@ -310,7 +310,7 @@ export default function Planner() {
             {recommendations.map((r, i) => (
               <div key={i} className="flex items-start gap-2.5 text-sm">
                 <Sparkles className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
-                <p className="text-foreground/80 leading-snug">{r}</p>
+                <p className="text-foreground/80 dark:text-[#2a2520] leading-snug">{r}</p>
               </div>
             ))}
           </div>
