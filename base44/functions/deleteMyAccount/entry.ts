@@ -20,10 +20,7 @@ export default async function(req) {
     ]);
 
     // Reset the User entity profile fields via updateMe — the intended API
-    // for updating the current user's profile. The auth identity (login
-    // credentials) is not deleted, so the user can log back in with the same
-    // email to start fresh, or contact support to permanently remove the
-    // login via Dashboard → Users → Delete.
+    // for updating the current user's profile.
     await base44.auth.updateMe({
       username: null,
       grade: null,
@@ -35,10 +32,20 @@ export default async function(req) {
       theme: null,
     });
 
-    return Response.json({
-      ok: true,
-      warning: 'Your practice data and profile have been cleared. Your login credentials remain — you can log back in with the same email to start fresh, or contact support to permanently remove your login.'
-    });
+    // Attempt to fully delete the User entity (auth identity). The platform
+    // may or may not allow self-service user deletion — if it succeeds, the
+    // account is permanently removed. If it fails, we fall back to the
+    // data-clearing behavior above and the warning explains the remaining
+    // step (contacting support to remove the login identity).
+    try {
+      await base44.entities.User.delete(user.id);
+      return Response.json({ ok: true, fullyDeleted: true });
+    } catch (e) {
+      return Response.json({
+        ok: true,
+        warning: 'Your practice data and profile have been permanently deleted. Due to a platform limitation, your login credentials (email and hashed password) remain on the backend. They cannot be used to access any data. To permanently remove your login identity, contact us through the email listed on our Google Play Store listing.'
+      });
+    }
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

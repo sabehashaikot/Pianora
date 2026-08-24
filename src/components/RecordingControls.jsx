@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { Mic, Square, RotateCcw, Play, Pause } from 'lucide-react';
 import { formatDuration } from '@/lib/practiceUtils';
+import MicDisclosureDialog, { hasMicDisclosureBeenAccepted } from '@/components/MicDisclosureDialog';
 
 export default function RecordingControls({ onComplete, label }) {
   const [recording, setRecording] = useState(false);
@@ -8,6 +9,7 @@ export default function RecordingControls({ onComplete, label }) {
   const [audioUrl, setAudioUrl] = useState(null);
   const [playing, setPlaying] = useState(false);
   const [message, setMessage] = useState(null);
+  const [showDisclosure, setShowDisclosure] = useState(false);
   const mediaRecorderRef = useRef(null);
   const chunksRef = useRef([]);
   const audioRef = useRef(null);
@@ -17,6 +19,16 @@ export default function RecordingControls({ onComplete, label }) {
   const stopStream = (stream) => stream?.getTracks().forEach((t) => t.stop());
 
   const start = async () => {
+    // Show the prominent in-app microphone disclosure before requesting
+    // the permission (Google Play requirement for sensitive data access).
+    if (!hasMicDisclosureBeenAccepted()) {
+      setShowDisclosure(true);
+      return;
+    }
+    await doStart();
+  };
+
+  const doStart = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mr = new MediaRecorder(stream);
@@ -80,6 +92,12 @@ export default function RecordingControls({ onComplete, label }) {
     <div className="flex flex-col items-center gap-5 py-4">
       {!audioUrl ? (
         <>
+          {showDisclosure && (
+            <MicDisclosureDialog
+              onAccept={() => { setShowDisclosure(false); doStart(); }}
+              onCancel={() => setShowDisclosure(false)}
+            />
+          )}
           <button
             onClick={recording ? stop : start}
             className={`relative grid place-items-center w-24 h-24 rounded-full transition active:scale-95 ${

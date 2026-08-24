@@ -21,6 +21,8 @@ import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
 import Welcome from '@/pages/Welcome';
+import DeleteAccount from '@/pages/DeleteAccount';
+import PrivacyPolicy from '@/pages/PrivacyPolicy';
 
 function App() {
   return (
@@ -36,6 +38,8 @@ function App() {
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/welcome" element={<Welcome />} />
+            <Route path="/delete-account" element={<DeleteAccount />} />
+            <Route path="/privacy-policy" element={<PrivacyPolicy />} />
 
             {/* Protected app routes */}
             <Route element={<ProtectedGate />}>
