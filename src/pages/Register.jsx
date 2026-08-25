@@ -24,6 +24,7 @@ export default function Register() {
   const [username, setUsername] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [step, setStep] = useState("account"); // account | verify | profile
   const [otpCode, setOtpCode] = useState("");
   const [profile, setProfile] = useState({
@@ -64,6 +65,10 @@ export default function Register() {
   const handleAccount = async (e) => {
     e.preventDefault();
     setError("");
+    if (!ageConfirmed) {
+      setError("You must confirm that you are at least 13 years old to create an account.");
+      return;
+    }
     if (password !== confirmPassword) {
       setError("Passwords do not match");
       return;
@@ -122,7 +127,13 @@ export default function Register() {
     }
   };
 
-  const handleGoogle = () => base44.auth.loginWithProvider("google", returnTo);
+  const handleGoogle = () => {
+    if (!ageConfirmed) {
+      setError("You must confirm that you are at least 13 years old to create an account.");
+      return;
+    }
+    base44.auth.loginWithProvider("google", returnTo);
+  };
 
   const handleProfileContinue = async () => {
     setError("");
@@ -373,6 +384,13 @@ export default function Register() {
       <h1 className="font-display text-2xl font-semibold">Create your account</h1>
       <p className="text-sm text-muted-foreground mt-1 mb-6">Start your practice journey with Pianora.</p>
 
+      <div className="mb-5 rounded-2xl bg-primary/5 border border-primary/20 p-3">
+        <p className="text-xs text-foreground/80 leading-relaxed">
+          Pianora is intended for users <strong>13 years and older</strong>. By creating an account, you confirm
+          that you meet this age requirement.
+        </p>
+      </div>
+
       <button
         onClick={handleGoogle}
         className="w-full h-12 rounded-full border border-border bg-card text-sm font-semibold flex items-center justify-center gap-2 mb-5 hover:bg-secondary/50 transition active:scale-[0.98]"
@@ -442,6 +460,22 @@ export default function Register() {
             required
           />
         </div>
+        <label className="flex items-start gap-2.5 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={ageConfirmed}
+            onChange={(e) => setAgeConfirmed(e.target.checked)}
+            className="mt-0.5 w-5 h-5 rounded border-border text-primary focus:ring-primary flex-shrink-0"
+          />
+          <span className="text-sm text-foreground/90 leading-snug">
+            I confirm that I am <strong>at least 13 years old</strong> and agree to Pianora's{" "}
+            <Link to="/privacy-policy" target="_blank" className="text-primary font-semibold underline">
+              Privacy Policy
+            </Link>
+            .
+          </span>
+        </label>
+
         <button type="submit" disabled={loading} className="btn-primary w-full h-12">
           {loading ? (
             <>

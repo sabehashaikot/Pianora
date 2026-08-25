@@ -49,12 +49,22 @@ export default function PrivacyPolicy() {
 
           <SubSection title="Audio Recordings">
             <p>
-              When you use the Record &amp; Feedback feature, Pianora records audio of your piano playing.
-              The audio file, along with context about the piece (title, composer, difficulty, section), is uploaded
-              to our cloud storage and sent to an AI language model for analysis. The AI generates feedback scores
-              (rhythm, timing, note accuracy, tempo stability, overall score) and written coaching notes, which are
-              stored in your account. The audio file remains stored in your account as part of your practice history
-              until you delete it or delete your account.
+              When you use the Record &amp; Feedback feature, Pianora records audio of your piano playing using your
+              device microphone. The recording happens only when you intentionally press the record button — there
+              is no background recording. Before the first recording, the app displays a disclosure explaining how
+              your audio is used.
+            </p>
+            <p>
+              The audio file, along with context about the piece (title, composer, difficulty, section name), is
+              uploaded to Base44 cloud storage and sent to an AI language model for analysis. The AI generates
+              feedback scores (rhythm, timing, note accuracy, tempo stability, overall score) and written coaching
+              notes, which are stored in your account. The original audio file is also stored in your account as
+              part of your practice history so you can play it back later.
+            </p>
+            <p>
+              The audio file and piece context are retained until you delete the recording or delete your account.
+              When you delete your account, all recordings and their associated audio files, scores, and feedback
+              are permanently deleted.
             </p>
           </SubSection>
         </Section>
@@ -88,9 +98,16 @@ export default function PrivacyPolicy() {
           <SubSection title="AI Language Models">
             <p>
               When you submit a recording for feedback, the audio file and context about your piece are sent to an
-              AI language model for analysis. The model processes this data to generate feedback scores and coaching
-              notes. The model provider is selected by Pianora and may include providers such as Google, OpenAI, or
-              Anthropic. Your audio and piece context are transmitted to the provider for processing.
+              AI language model for analysis via the Base44 platform. Base44 manages the AI integration and
+              dynamically selects the model provider. Depending on the request, the provider may be Google (Gemini
+              models), OpenAI (GPT models), or Anthropic (Claude models). Your audio file and piece context are
+              transmitted to the selected provider solely for the purpose of generating your feedback. Pianora does
+              not directly control which provider is chosen for a given request — Base44 makes that selection.
+            </p>
+            <p className="text-muted-foreground">
+              The AI providers used by Base44 are major commercial services whose terms of service are designed for
+              general use. Pianora is intended for users 13 and older, consistent with these providers' permitted
+              age ranges.
             </p>
           </SubSection>
           <SubSection title="Google Fonts">
@@ -124,21 +141,25 @@ export default function PrivacyPolicy() {
 
         <Section icon={Database} title="6. Data Retention">
           <p>
-            Your data is retained for as long as your account is active. When you delete your account:
+            Your data is retained for as long as your account is active. When you delete your account through the
+            in-app deletion flow or the public <Link to="/delete-account" className="text-primary font-semibold underline">Delete Account</Link> page:
           </p>
           <ul>
-            <li>All user-generated data (pieces, sections, tasks, reflections, recordings, goals, events) is permanently deleted.</li>
-            <li>All profile information is cleared.</li>
-            <li>Audio recordings are deleted along with your account data.</li>
+            <li>All user-generated data (pieces, sections, tasks, reflections, recordings, goals, events, volunteer logs, community events) is permanently deleted.</li>
+            <li>All profile information (username, grade, skill level, photo, preferences) is cleared.</li>
+            <li>Audio recordings and their associated scores and AI feedback are permanently deleted.</li>
+            <li>The deleted account cannot be used to log in to Pianora.</li>
           </ul>
           <div className="mt-3 rounded-2xl bg-amber-50 border border-amber-200 p-4 dark:bg-amber-900/20 dark:border-amber-800">
             <p className="text-sm">
-              <strong>Login credentials retention:</strong> Due to a platform limitation, self-service account deletion
-              permanently removes all of your data and profile information but does not remove the login identity
-              (email and hashed password) from the backend platform. To permanently remove your login credentials,
-              contact us using the contact information in Section 10 and we will remove your account from the
-              platform dashboard. Your login credentials are not used for any purpose after deletion and no one can
-              log in to a deleted account.
+              <strong>Login credentials retention:</strong> Pianora's self-service deletion attempts to fully remove
+              your account, including the login identity. In the event the backend platform does not complete the
+              identity removal, your email and hashed password may remain in the authentication system. In that
+              case, the credentials cannot be used to access any data (all data has been deleted), cannot be used to
+              log in to a deleted account, and are not used for any purpose. To ensure complete removal of your
+              login identity, contact us using the contact information in Section 10 and we will remove your account
+              from the platform dashboard. Backups of deleted data may exist for a limited time as part of routine
+              platform operations but are not accessible and are overwritten on the platform's standard schedule.
             </p>
           </div>
         </Section>

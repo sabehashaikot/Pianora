@@ -124,10 +124,11 @@ export default function DeleteAccount() {
 
               <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3 dark:bg-amber-900/20 dark:border-amber-800">
                 <p className="text-xs text-foreground/80 leading-relaxed">
-                  <strong>Note:</strong> Due to a platform limitation, your login credentials (email and hashed password)
-                  may remain on the backend platform after deletion. They cannot be used to access any data — your
-                  account and all associated data are fully deleted. To permanently remove the login identity, contact
-                  us through the email listed on our Google Play Store listing.
+                  <strong>Note:</strong> Pianora attempts to fully remove your account, including the login identity.
+                  In the event the backend platform does not complete the identity removal, your email and hashed
+                  password may remain in the authentication system but cannot be used to log in or access any data.
+                  To ensure complete removal of your login identity, contact us through the email listed on our
+                  Google Play Store listing.
                 </p>
               </div>
 
