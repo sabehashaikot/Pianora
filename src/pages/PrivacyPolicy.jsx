@@ -204,8 +204,7 @@ export default function PrivacyPolicy() {
         <Section icon={Mail} title="10. Contact Us">
           <p>
             For privacy questions, data download requests, or account deletion assistance, contact us through the
-            email address listed on Pianora's Google Play Store listing, or through the in-app Profile → Account
-            settings screen.
+            email address listed on Pianora's Google Play Store listing.
           </p>
         </Section>
 
