@@ -145,21 +145,29 @@ export default function PrivacyPolicy() {
             in-app deletion flow or the public <Link to="/delete-account" className="text-primary font-semibold underline">Delete Account</Link> page:
           </p>
           <ul>
-            <li>All user-generated data (pieces, sections, tasks, reflections, recordings, goals, events, volunteer logs, community events) is permanently deleted.</li>
+            <li>All user-generated data (pieces, sections, tasks, reflections, recordings, goals, events, volunteer logs, community events) is deleted.</li>
             <li>All profile information (username, grade, skill level, photo, preferences) is cleared.</li>
-            <li>Audio recordings and their associated scores and AI feedback are permanently deleted.</li>
+            <li>Audio recordings and their associated scores and AI feedback are deleted.</li>
             <li>The deleted account cannot be used to log in to Pianora.</li>
           </ul>
-          <div className="mt-3 rounded-2xl bg-amber-50 border border-amber-200 p-4 dark:bg-amber-900/20 dark:border-amber-800">
+          <div className="mt-3 rounded-2xl bg-secondary/60 border border-border p-4 space-y-2">
             <p className="text-sm">
-              <strong>Login credentials retention:</strong> Pianora's self-service deletion attempts to fully remove
-              your account, including the login identity. In the event the backend platform does not complete the
-              identity removal, your email and hashed password may remain in the authentication system. In that
-              case, the credentials cannot be used to access any data (all data has been deleted), cannot be used to
-              log in to a deleted account, and are not used for any purpose. To ensure complete removal of your
-              login identity, contact us using the contact information in Section 10 and we will remove your account
-              from the platform dashboard. Backups of deleted data may exist for a limited time as part of routine
-              platform operations but are not accessible and are overwritten on the platform's standard schedule.
+              <strong>Retention of deleted data:</strong> When you delete your account, your data is moved to a
+              recoverable &ldquo;Recently Deleted&rdquo; state for <strong>30 days</strong>, after which it is
+              permanently deleted and cannot be restored. Pianora does not maintain separate backups of your data;
+              the 30-day recovery window is the only period during which deleted data still exists.
+            </p>
+            <p className="text-sm">
+              <strong>Login credentials retention:</strong> Pianora attempts to fully remove your login identity at the
+              same time as your data. If the backend platform does not complete the identity removal, your email and a
+              hashed (encrypted) version of your password may remain in the authentication system. These credentials
+              cannot be used to log in or access any data, and there is no automatic deletion period for them. To
+              ensure complete removal, contact us using the contact information in Section 10 and we will manually
+              remove your login identity.
+            </p>
+            <p className="text-sm">
+              <strong>Legal retention:</strong> The platform may retain limited data if required by law or for legal
+              claims, only for as long as necessary.
             </p>
           </div>
         </Section>

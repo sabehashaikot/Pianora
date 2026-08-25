@@ -122,14 +122,25 @@ export default function DeleteAccount() {
                 </ul>
               </div>
 
-              <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3 dark:bg-amber-900/20 dark:border-amber-800">
-                <p className="text-xs text-foreground/80 leading-relaxed">
-                  <strong>Note:</strong> Pianora attempts to fully remove your account, including the login identity.
-                  In the event the backend platform does not complete the identity removal, your email and hashed
-                  password may remain in the authentication system but cannot be used to log in or access any data.
-                  To ensure complete removal of your login identity, contact us through the email listed on our
-                  Google Play Store listing.
-                </p>
+              <div className="rounded-2xl bg-secondary/60 border border-border p-4 space-y-2.5">
+                <p className="text-sm font-semibold">Data retention after deletion</p>
+                <ul className="text-sm text-foreground/80 space-y-1.5">
+                  <li><strong>Practice data (pieces, recordings, tasks, reflections, goals, etc.):</strong> Moved to a
+                    recoverable &ldquo;Recently Deleted&rdquo; state for <strong>30 days</strong>, then permanently
+                    deleted and cannot be restored.</li>
+                  <li><strong>Backups:</strong> Pianora does not maintain separate backups of your data. The 30-day
+                    recovery window described above is the only period during which deleted data still exists.</li>
+                  <li><strong>Profile photo &amp; uploaded audio:</strong> Deleted along with your data — retained for
+                    the same 30-day recovery window, then permanently removed.</li>
+                  <li><strong>Login credentials (email &amp; password):</strong> Pianora attempts to remove your login
+                    identity at the same time as your data. If the backend platform does not complete this removal,
+                    your email and a hashed (encrypted) version of your password may remain in the authentication
+                    system. These credentials cannot be used to log in or access any data, and there is no automatic
+                    deletion period for them. To ensure full removal, contact us using the contact information in our
+                    Privacy Policy and we will manually remove your login identity.</li>
+                  <li><strong>Legal retention:</strong> The platform may retain limited data if required by law or for
+                    legal claims, only for as long as necessary.</li>
+                </ul>
               </div>
 
               <label className="flex items-start gap-2.5 cursor-pointer">
@@ -163,7 +174,8 @@ export default function DeleteAccount() {
             </div>
             <h2 className="font-display text-xl font-semibold">Account deleted</h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Your Pianora data and profile have been permanently deleted.
+              Your Pianora data and profile have been deleted. Your data will be permanently removed from the
+              platform&rsquo;s 30-day recovery window and cannot be restored after that period.
             </p>
             {deleteResult.warning && (
               <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3 dark:bg-amber-900/20 dark:border-amber-800">
