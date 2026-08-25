@@ -174,10 +174,10 @@ export default function PrivacyPolicy() {
 
         <Section icon={Shield} title="8. Children's Privacy">
           <p>
-            Pianora is designed for piano students, including those under 13. We collect minimal personal information
-            (email, display name, and practice-related data). We do not use your data for advertising, we do not sell
-            your data, and we do not send marketing emails or push notifications. Parents can request a data download
-            or account deletion at any time.
+            Pianora is intended for users aged 13 and older. We do not knowingly target or market Pianora to children
+            under 13. If we learn that we have collected personal information from a child under 13, we will take
+            appropriate steps to delete that information. If you believe a child under 13 has provided personal
+            information to Pianora, contact us using the contact information in Section 10 to request deletion.
           </p>
         </Section>
 
