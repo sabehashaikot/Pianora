@@ -415,14 +415,14 @@ export default function Planner() {
                 </div>
                 <button
                   onClick={(e) => { e.stopPropagation(); openModal('editPiece', { piece: p.id }); }}
-                  className="p-1.5 text-muted-foreground hover:text-primary flex-shrink-0"
+                  className="p-3.5 flex items-center justify-center text-muted-foreground hover:text-primary flex-shrink-0"
                   aria-label="Edit piece"
                 >
                   <Pencil className="w-4 h-4" />
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); deletePiece(p); }}
-                  className="p-1.5 text-muted-foreground hover:text-destructive flex-shrink-0"
+                  className="p-3.5 flex items-center justify-center text-muted-foreground hover:text-destructive flex-shrink-0"
                   aria-label="Delete piece"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -462,10 +462,10 @@ export default function Planner() {
                         </div>
                       </div>
                       <div className="flex items-center gap-1">
-                        <button onClick={() => openModal('editSection', { section: s.id })} className="p-1.5 text-muted-foreground hover:text-primary">
+                        <button onClick={() => openModal('editSection', { section: s.id })} className="p-3.5 flex items-center justify-center text-muted-foreground hover:text-primary">
                           <Pencil className="w-4 h-4" />
                         </button>
-                        <button onClick={() => deleteSection(s.id, load)} className="p-1.5 text-muted-foreground hover:text-destructive">
+                        <button onClick={() => deleteSection(s.id, load)} className="p-3.5 flex items-center justify-center text-muted-foreground hover:text-destructive">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
@@ -523,14 +523,14 @@ export default function Planner() {
                 )}
                 <button
                   onClick={() => openModal('editEvent', { eventSource: e.sourceType + ':' + e.sourceId })}
-                  className="p-1.5 text-muted-foreground hover:text-primary flex-shrink-0"
+                  className="p-3.5 flex items-center justify-center text-muted-foreground hover:text-primary flex-shrink-0"
                   aria-label="Edit event"
                 >
                   <Pencil className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => deleteEvent(e)}
-                  className="p-1.5 text-muted-foreground hover:text-destructive flex-shrink-0"
+                  className="p-3.5 flex items-center justify-center text-muted-foreground hover:text-destructive flex-shrink-0"
                   aria-label="Remove event"
                 >
                   <Trash2 className="w-4 h-4" />

@@ -1,3 +1,4 @@
+import { useRef, useEffect } from 'react';
 import { NavLink, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Home, CalendarDays, Music2, BarChart3, Heart, UserCircle2, ChevronLeft } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
@@ -31,14 +32,25 @@ export default function Layout() {
   const isRoot = ROOT_PATHS.includes(location.pathname);
   const hideHeader = location.pathname === '/practice' && searchParams.has('task');
 
-  // Clicking an already-active tab resets to the base route, clearing any
-  // search params (modals, task selection) so the view returns to its root.
-  // Switching to a different tab uses normal navigation to preserve the back
-  // stack — matching native bottom-nav behavior.
+  // Remember the last full URL (pathname + search) for each tab so that
+  // switching back to a tab restores its previous route — including modals
+  // and query-param state — instead of resetting to the base path.
+  const lastTabUrl = useRef({});
+  useEffect(() => {
+    if (ROOT_PATHS.includes(location.pathname)) {
+      lastTabUrl.current[location.pathname] = location.pathname + location.search;
+    }
+  }, [location.pathname, location.search]);
+
+  // Tapping the already-active tab resets to its base route (clearing modals
+  // / params). Switching to a different tab restores its last remembered route
+  // so the user returns to where they left off.
   const handleTabClick = (e, to) => {
+    e.preventDefault();
     if (location.pathname === to) {
-      e.preventDefault();
       navigate(to, { replace: true });
+    } else {
+      navigate(lastTabUrl.current[to] || to);
     }
   };
 

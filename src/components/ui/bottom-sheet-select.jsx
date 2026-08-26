@@ -39,7 +39,7 @@ export function BottomSheetSelect({
               <DrawerTitle>{label}</DrawerTitle>
             </DrawerHeader>
           )}
-          <div className="px-2 pb-6 max-h-[60vh] overflow-y-auto overscroll-contain">
+          <div className="px-2 pb-6 max-h-[60vh] overflow-y-auto overscroll-y-contain">
             {options.map((opt) => {
               const isSelected = String(opt.value) === String(value);
               return (

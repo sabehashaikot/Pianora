@@ -124,3 +124,7 @@
   100% { box-shadow: 0 0 0 0 rgba(217, 92, 92, 0); }
 }
 .recording-pulse { animation: pulse-ring 1.4s infinite; }
+
+/* Contain overscroll on scrollable overlays (drawers, modals, sheets) to
+   prevent background body scroll bouncing in iOS Safari. */
+[data-vaul-drawer] { overscroll-behavior-y: contain; }
