@@ -7,6 +7,7 @@ import ReflectionForm from '@/components/ReflectionForm';
 import { EVENT_META } from '@/lib/personalization';
 import { loadPracticeData, buildTodayPlan } from '@/lib/adaptivePlan';
 import EventDayCard from '@/components/EventDayCard';
+import PullToRefresh from '@/components/PullToRefresh';
 
 export default function PracticeMode() {
   const [loading, setLoading] = useState(true);
@@ -80,6 +81,7 @@ export default function PracticeMode() {
   }
 
   return (
+    <PullToRefresh onRefresh={load}>
     <div className="space-y-5 pt-2 animate-in">
       <div>
         <h1 className="font-display text-2xl font-semibold">Practice Mode</h1>
@@ -168,6 +170,7 @@ export default function PracticeMode() {
         </div>
       )}
     </div>
+    </PullToRefresh>
   );
 }
 

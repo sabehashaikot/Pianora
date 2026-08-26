@@ -8,7 +8,7 @@ export default function Welcome() {
   const qs = returnTo !== "/" ? "?returnTo=" + encodeURIComponent(returnTo) : "";
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-5 py-10" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-5 py-10" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <p className="text-sm font-medium mb-8 text-muted-foreground">1. Welcome</p>
       <div className="w-full max-w-sm bg-card border border-border rounded-[28px] p-8 flex flex-col items-center text-center shadow-[0_2px_20px_-8px_rgba(91,62,140,0.18)]">
         <Logo size="xl" className="mb-6" />

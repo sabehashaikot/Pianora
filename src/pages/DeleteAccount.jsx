@@ -47,7 +47,7 @@ export default function DeleteAccount() {
   };
 
   return (
-    <div className="min-h-screen bg-background" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+    <div className="min-h-screen bg-background" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <div className="mx-auto max-w-md px-5 py-8 space-y-6">
         {/* Header */}
         <div className="flex flex-col items-center text-center space-y-3">

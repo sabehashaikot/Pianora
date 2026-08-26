@@ -4,6 +4,7 @@ import {
   Plus, X, Download, HandHeart, Music2, CheckCircle2, Circle, Lightbulb,
 } from 'lucide-react';
 import { formatDate } from '@/lib/practiceUtils';
+import PullToRefresh from '@/components/PullToRefresh';
 
 const OPPORTUNITY_TIPS = [
   { icon: '🎹', text: 'Ask your piano teacher or music studio about local performances.' },
@@ -50,6 +51,7 @@ export default function Community() {
   const totalHours = logs.reduce((s, l) => s + (l.hours || 0), 0);
 
   return (
+    <PullToRefresh onRefresh={load}>
     <div className="space-y-5 pt-2 animate-in">
       <div>
         <h1 className="font-display text-2xl font-semibold">Community Corner</h1>
@@ -205,6 +207,7 @@ export default function Community() {
         </div>
       )}
     </div>
+    </PullToRefresh>
   );
 }
 

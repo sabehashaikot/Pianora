@@ -181,6 +181,7 @@ export default function Planner() {
     if (item.persistedId) {
       const t = tasks.find((x) => x.id === item.persistedId);
       const newCompleted = !t.completed;
+      const prevTasks = tasks;
       // Optimistic update for instant checkbox feedback
       setTasks((prev) => prev.map((x) =>
         x.id === item.persistedId ? { ...x, completed: newCompleted, completed_date: newCompleted ? selectedDay : null } : x
@@ -190,7 +191,10 @@ export default function Planner() {
           completed: newCompleted,
           completed_date: newCompleted ? selectedDay : null,
         });
-      } catch {}
+      } catch {
+        // Revert optimistic update if the database write fails
+        setTasks(prevTasks);
+      }
       load();
     } else if (item.sugg?.carryOverTaskId) {
       // Carry-over: mark the ORIGINAL incomplete task complete so it stops

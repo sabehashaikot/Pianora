@@ -5,6 +5,7 @@ import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recha
 import {
   calculateStreak, formatMinutes,
 } from '@/lib/practiceUtils';
+import PullToRefresh from '@/components/PullToRefresh';
 
 export default function Progress() {
   const [loading, setLoading] = useState(true);
@@ -13,21 +14,21 @@ export default function Progress() {
   const [pieces, setPieces] = useState([]);
   const [tasks, setTasks] = useState([]);
 
-  useEffect(() => {
-    (async () => {
-      const [recs, refs, p, t] = await Promise.all([
-        base44.entities.Recording.list('-recorded_date', 200),
-        base44.entities.Reflection.list('-practice_date', 200),
-        base44.entities.Piece.list(),
-        base44.entities.PracticeTask.list('-assigned_date', 200),
-      ]);
-      setRecordings(recs || []);
-      setReflections(refs || []);
-      setPieces(p || []);
-      setTasks(t || []);
-      setLoading(false);
-    })();
-  }, []);
+  const load = async () => {
+    const [recs, refs, p, t] = await Promise.all([
+      base44.entities.Recording.list('-recorded_date', 200),
+      base44.entities.Reflection.list('-practice_date', 200),
+      base44.entities.Piece.list(),
+      base44.entities.PracticeTask.list('-assigned_date', 200),
+    ]);
+    setRecordings(recs || []);
+    setReflections(refs || []);
+    setPieces(p || []);
+    setTasks(t || []);
+    setLoading(false);
+  };
+
+  useEffect(() => { load(); }, []);
 
   if (loading) {
     return <div className="pt-20 flex justify-center"><div className="w-8 h-8 border-4 border-secondary border-t-primary rounded-full animate-spin" /></div>;
@@ -46,6 +47,7 @@ export default function Progress() {
   const trend = computeTrend(recordings);
 
   return (
+    <PullToRefresh onRefresh={load}>
     <div className="space-y-6 pt-2 animate-in">
       <div className="flex items-center justify-between">
         <div>
@@ -123,6 +125,7 @@ export default function Progress() {
       )}
 
     </div>
+    </PullToRefresh>
   );
 }
 
