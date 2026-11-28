@@ -1,77 +1,76 @@
-# Base44 Project
+Pianora 🎹
 
-Use this repository to run and edit the app locally, then publish changes back through Base44.
+Pianora is a smart practice companion that helps piano students structure their practice, receive guided audio feedback, and track their musical growth between lessons.
 
-Any change pushed to the repo will also be reflected in the Base44 Builder.
+Live app: https://pianora-piano-pulse.base44.app
 
-## Prerequisites
+Why I built it
 
-1. Clone the repository using the project's Git URL.
-2. Navigate to the project directory.
-3. Install dependencies: `npm install`.
-4. Install the Base44 CLI: `npm install -g base44@latest`.
+Between weekly lessons, piano students often practice without much structure or feedback. Pianora gives them a place to plan their sessions, record themselves, and see their progress over time, so practice time is more focused and easier to stick with.
 
-See the [Base44 CLI docs](https://docs.base44.com/developers/references/cli/get-started/overview) if you want to run Base44 commands directly.
-
-## Run Locally
-
-Run the full local development environment from the project root:
-
-```bash
-base44 dev
-```
-
-`base44 dev` starts the local Base44 development backend and, when this app is configured for it, also starts the frontend dev server for you. Use the frontend URL printed by the command.
-
-For example, when the Base44 project config includes a `serveCommand`, `base44 dev` can launch the frontend too:
-
-```json5
-{
-  "site": {
-    "serveCommand": "npm run dev"
-  }
-}
-```
-
-In a Base44 project this lives in `base44/config.jsonc`.
-
-## Run Only The Frontend
-
-If you only want to work on the frontend against the hosted Base44 backend, run:
-
-```bash
-npm run dev
-```
-
-Open the local URL printed by Vite.
-
-## Use The Hosted Backend
-
-For frontend-only development, create or update `.env.local` in the project root:
-
-```bash
+Features
+Planner: plan practice sessions and goals
+Practice Mode: guided practice sessions
+Recording: record your playing and receive audio feedback
+Progress: track your growth over time
+Community: find performance and volunteering opportunities, log volunteer hours, and use a checklist and tips for planning a fundraiser concert
+Accounts: sign up, log in, onboarding, and profile settings
+Built with
+React + Vite
+Tailwind CSS
+Lucide icons
+Base44 for the backend (database, authentication, hosting)
+How to run it
+Prerequisites
+Node.js (v18 or newer)
+Git
+A Base44 account with this app set up (the app's data and login run on Base44)
+Steps
+Clone the repository
+bash
+git clone https://github.com/sabehashaikot/Pianora.git
+cd Pianora
+Install dependencies
+bash
+npm install
+Connect to the Base44 backend. Create a file named .env.local in the project root:
 VITE_BASE44_APP_ID=your_app_id
 VITE_BASE44_APP_BASE_URL=https://your-app.base44.app
-```
 
-`VITE_BASE44_APP_ID` identifies the Base44 app.
+You can find your app ID and URL in your Base44 dashboard.
 
-`VITE_BASE44_APP_BASE_URL` tells the Base44 Vite plugin where to send local `/api` requests. Point it at your deployed Base44 app URL when you want the local frontend to use the hosted backend.
+Start the development server
+bash
+npm run dev
 
-When you use `base44 dev`, the command injects the local Base44 values for you, so `.env.local` is mainly needed for frontend-only workflows.
+Open the local URL printed in the terminal (usually http://localhost:5173).
 
-## Publish Your Changes
+Optional: full local backend
 
-After pushing your changes to git, open the Base44 dashboard and publish the app:
+To run the Base44 backend locally as well:
 
-```bash
-base44 dashboard open
-```
+bash
+npm install -g base44@latest
+base44 dev
 
-## Docs & Support
+See the Base44 CLI docs for details.
 
-Documentation: [https://docs.base44.com/Integrations/Using-GitHub](https://docs.base44.com/Integrations/Using-GitHub)
+Project structure
+src/
+  api/          Base44 client setup
+  components/   Reusable UI components
+  hooks/        Custom React hooks
+  lib/          Helper functions
+  pages/        App screens (Planner, PracticeMode, Recording, Progress, Community, ...)
+base44/         Base44 backend configuration
+Publishing changes
 
-Base44 CLI command reference: [https://docs.base44.com/developers/references/cli/commands/introduction](https://docs.base44.com/developers/references/cli/commands/introduction)
+Pushing to this repo syncs with Base44. After pushing, open your Base44 dashboard and click Publish to update the live app.
 
-Support: [https://app.base44.com/support](https://app.base44.com/support)
+License
+
+This project is licensed under the MIT License. See the LICENSE file for details.
+
+Author
+
+Made by sabehashaikot.
